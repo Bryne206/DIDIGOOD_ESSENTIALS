@@ -1,0 +1,215 @@
+@charset "UTF-8";
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: 'Arial', sans-serif;
+    line-height: 1.6;
+    background: linear-gradient(to bottom right, #e0f2e9, #ffffff);
+    color: #333;
+}
+/* Navbar */
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 50px;
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+nav .logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #2e7d32;
+}
+nav ul {
+    list-style: none;
+    display: flex;
+    gap: 30px;
+}
+nav ul li a {
+    text-decoration: none;
+    color: #2e7d32;
+    font-weight: 600;
+    transition: 0.3s;
+}
+nav ul li a:hover {
+    color: #14532d;
+}
+/* Hero Section */
+.hero{
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    background: linear-gradient(to bottom right, #a8e6cf, #ffffff);
+}
+.hero img{
+    width: 500px;
+}
+.left {
+    display: block;
+    max-width: 550px;
+
+}
+.left h1 {
+    font-size: 48px;
+    color: #2e7d32;
+    margin-bottom: 20px;
+}
+.left p {
+    font-size: 20px;
+    max-width: 700px;
+    margin-bottom: 30px;
+    color: #14532d;
+}
+.left .btn {
+    padding: 12px 30px;
+    background-color: #2e7d32;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.left .btn:hover {
+    background-color: #14532d;
+}
+/* Products Section */
+.products {
+    padding: 80px 50px;
+    text-align: center;
+}
+.products h2 {
+    font-size: 36px;
+    color: #2e7d32;
+    margin-bottom: 50px;
+}
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 40px;
+}
+.product-card {
+    background-color: #f0fff4;
+    border-radius: 12px;
+    padding: 20px;
+    transition: transform 0.3s, box-shadow 0.3s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+.product-card img {
+    width: 60%;
+    height: auto;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+.product-card h3 {
+    color: #2e7d32;
+    margin-bottom: 10px;
+}
+.product-card p {
+    font-size: 14px;
+    color: #14532d;
+    margin-bottom: 15px;
+}
+.product-card .price {
+    font-weight: bold;
+    color: #2e7d32;
+}
+.product-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+/* About Section */
+.about {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+    padding: 5rem 5%;
+    background: #f4ecd8;
+}
+.about .left {
+    flex: 1;
+}
+.about .left h2 {
+    font-family: "Cinzel", serif;
+    font-size: 2.8rem;
+    margin-bottom: 1.5rem;
+}
+.about .left p {
+    font-size: 1.1rem;
+    line-height: 1.7;
+    margin-bottom: 1.2rem;
+}
+.about .right {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+}
+.about .right img {
+    max-width: 350px;
+    width: 100%;
+    border-radius: 12px;
+    box-shadow: 0 12px 25px rgba(0,0,0,0.2);
+}
+
+.form-wrapper {
+  max-width: 700px;
+  margin: 2 auto;
+}
+.form-wrapper iframe {
+  width: 100%;
+  height: 150vh; /* adjust if needed */
+  border: none;
+}
+/* Footer */
+footer {
+    background-color: #2e7d32;
+    color: #fff;
+    padding: 40px 50px;
+    text-align: center;
+}
+footer a {
+    color: #a8e6cf;
+    text-decoration: none;
+    margin: 0 10px;
+    transition: 0.3s;
+}
+footer a:hover {
+    color: #ffffff;
+}
+/* Responsive */
+@media (max-width: 768px) {
+    nav {
+        flex-direction: column;
+        gap: 15px;
+    }
+    .hero h1 {
+        font-size: 36px;
+    }
+    .hero p {
+        font-size: 18px;
+    }
+    .about{
+        flex-wrap: wrap;
+        flex-direction: column;
+    }
+    .about img{
+        max-width: 300px;
+        width: 70%;
+    }
+    .product-card{
+        padding: 10px;
+    }
+    .product-card img{
+        width: 50%;
+    }
+}
