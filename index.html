@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Didi Good Essentials | Household cleaning products</title>
+    <meta name="description" content="Hand sanitizer, concentrated bleach, toilet cleaner, liquid soap, Izal disinfectant and floor cleaner from Didi Good Essentials.">
+    <meta name="theme-color" content="#a8e6cf">
+    <link rel="icon" href="assets/images/drop.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <script>document.documentElement.classList.add('js')</script>
+    <link rel="stylesheet" href="didigood.css">
+    <script src="didigood.js" defer></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <!-- Navbar -->
+    <header class="nav">
+        <a class="logo" href="#hero">
+            <img src="assets/images/drop.svg" alt="" width="22" height="30">
+            Didi Good Essentials
+        </a>
+        <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+        <nav id="menu" aria-label="Main">
+            <a href="#hero">Home</a>
+            <a href="#products">Products</a>
+            <a href="#about">About</a>
+            <a class="btn btn-small" href="#contact">Contact</a>
+        </nav>
+    </header>
+
+    <main id="main">
+        <!-- Hero: pick a bottle and the background is wiped to its colour -->
+        <section class="hero" id="hero" data-current="0">
+            <div class="hero-field" aria-hidden="true"></div>
+            <div class="hero-floor" aria-hidden="true"></div>
+
+            <div class="lineup" role="group" aria-label="Choose a product">
+                <button class="bottle" type="button" data-slot="0" aria-pressed="true" aria-label="Hand sanitizer">
+                    <img src="assets/images/hand-sanitizer.webp" alt="" width="408" height="754" fetchpriority="high">
+                </button>
+                <button class="bottle" type="button" data-slot="1" aria-pressed="false" aria-label="Concentrated bleach">
+                    <img src="assets/images/concentrated-bleach.webp" alt="" width="338" height="764">
+                </button>
+                <button class="bottle" type="button" data-slot="2" aria-pressed="false" aria-label="Toilet cleaner">
+                    <img src="assets/images/toilet-cleaner.webp" alt="" width="305" height="691">
+                </button>
+            </div>
+
+            <canvas class="foam" aria-hidden="true"></canvas>
+
+            <div class="hero-copy">
+                <h1>Stains out, freshness in.</h1>
+                <p class="lede">Didi Good Essentials makes soaps, bleach and disinfectants that lift stubborn stains, kill germs and leave a fragrance that lasts.</p>
+            </div>
+            <div class="picks" aria-live="polite">
+                <div class="pick is-on">
+                    <h2>Hand Sanitizer</h2>
+                    <p class="price">GH₵ 24.99</p>
+                    <a class="btn" href="#contact" data-order="Hand Sanitizer" data-price="GH₵ 24.99">Order hand sanitizer</a>
+                </div>
+                <div class="pick">
+                    <h2>Concentrated Bleach</h2>
+                    <p class="price">GH₵ 34.99</p>
+                    <a class="btn" href="#contact" data-order="Concentrated Bleach" data-price="GH₵ 34.99">Order bleach</a>
+                </div>
+                <div class="pick">
+                    <h2>Toilet Cleaner</h2>
+                    <p class="price">GH₵ 14.99</p>
+                    <a class="btn" href="#contact" data-order="Toilet Cleaner" data-price="GH₵ 14.99">Order toilet cleaner</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Products -->
+        <section class="products" id="products">
+            <h2>Our essentials</h2>
+            <ul class="range">
+                <li class="row row-mint">
+                    <img src="assets/images/hand-sanitizer.webp" alt="Green bottle of Didi Good hand sanitizer" width="408" height="754" loading="lazy">
+                    <div class="row-text">
+                        <h3>Hand Sanitizer</h3>
+                        <p>For clean hands when soap and water aren’t close by.</p>
+                    </div>
+                    <p class="price">GH₵ 24.99</p>
+                    <a class="btn" href="#contact" data-order="Hand Sanitizer" data-price="GH₵ 24.99" aria-label="Order hand sanitizer">Order</a>
+                </li>
+                <li class="row row-blue">
+                    <img src="assets/images/concentrated-bleach.webp" alt="White jug of Didi Good concentrated bleach with a blue cap" width="338" height="764" loading="lazy">
+                    <div class="row-text">
+                        <h3>Concentrated Bleach</h3>
+                        <p>Liquid bleach that disinfects and whitens. Never mix it with toilet cleaner or any other product.</p>
+                    </div>
+                    <p class="price">GH₵ 34.99</p>
+                    <a class="btn" href="#contact" data-order="Concentrated Bleach" data-price="GH₵ 34.99" aria-label="Order concentrated bleach">Order</a>
+                </li>
+                <li class="row row-yellow">
+                    <img src="assets/images/toilet-cleaner.webp" alt="Angled bottle of Didi Good toilet cleaner with a green cap" width="305" height="691" loading="lazy">
+                    <div class="row-text">
+                        <h3>Toilet Cleaner</h3>
+                        <p>Disinfects and freshens the bowl. The angled neck reaches under the rim.</p>
+                    </div>
+                    <p class="price">GH₵ 14.99</p>
+                    <a class="btn" href="#contact" data-order="Toilet Cleaner" data-price="GH₵ 14.99" aria-label="Order toilet cleaner">Order</a>
+                </li>
+            </ul>
+
+            <div class="more">
+                <div>
+                    <h3>We also make</h3>
+                    <p>Ask us for sizes and prices.</p>
+                </div>
+                <ul>
+                    <li><a href="#contact" data-order="Liquid Soap">Liquid soap</a></li>
+                    <li><a href="#contact" data-order="Izal Disinfectant">Izal disinfectant</a></li>
+                    <li><a href="#contact" data-order="Disinfectant Cleaner">Disinfectant cleaner</a></li>
+                    <li><a href="#contact" data-order="Floor Cleaner">Floor cleaner</a></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- About -->
+        <section class="about" id="about">
+            <figure>
+                <div class="photo"><img src="assets/images/founder.webp" alt="The founder of Didi Good Essentials smiling in a branded white T-shirt" width="1100" height="1517" loading="lazy"></div>
+                <figcaption>The founder of Didi Good Essentials</figcaption>
+            </figure>
+            <div class="about-copy">
+                <h2>Cleanliness isn’t just a routine. It’s a standard.</h2>
+                <p>Didi Good Essentials is a proudly owned brand dedicated to producing reliable, high-quality household cleaning solutions. Founded with a passion for hygiene and excellence, we focus on creating products that make everyday cleaning easier, safer, and more effective.</p>
+                <p>Our commitment to quality, consistency, and freshness drives everything we do, from formulation to final packaging.</p>
+            </div>
+        </section>
+
+        <!-- Contact -->
+        <section class="contact" id="contact">
+            <div class="contact-copy">
+                <h2>Order or ask a question</h2>
+                <p class="order-note" role="status">Under “Special instructions”, write the products you want, how many, and a phone number we can reach you on.</p>
+                <p><a class="text-link" href="https://docs.google.com/forms/d/e/1FAIpQLSe_SKlYm_l33V3tN_fVDa6n6uuFWNMrw4CenYkwwI0cvORcYw/viewform" target="_blank" rel="noopener">Open the form in a new tab</a></p>
+            </div>
+            <div class="form-wrapper">
+                <iframe title="Contact and order form" src="https://docs.google.com/forms/d/e/1FAIpQLSe_SKlYm_l33V3tN_fVDa6n6uuFWNMrw4CenYkwwI0cvORcYw/viewform?embedded=true" loading="lazy">Loading…</iframe>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p class="footer-name">Didi Good Essentials</p>
+        <nav aria-label="Footer">
+            <a href="#products">Products</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+        </nav>
+        <p>© 2026 Didi Good Essentials. All rights reserved.</p>
+    </footer>
+</body>
+</html>

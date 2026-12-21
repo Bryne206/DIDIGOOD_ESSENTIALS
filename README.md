@@ -2,7 +2,7 @@
 
 A responsive static website for **Didi Good Essentials**, a household cleaning products brand specializing in liquid soaps, disinfectants, bleach, toilet cleaners, and floor cleaning solutions.
 
-The website is built with **HTML and CSS** and integrates **Google Forms** for customer inquiries, allowing visitors to contact the brand without requiring a backend or server-side code.
+The website is built with **HTML, CSS and a little plain JavaScript** and integrates **Google Forms** for customer inquiries, allowing visitors to contact the brand without requiring a backend or server-side code.
 
 ---
 
@@ -21,7 +21,7 @@ At Didi Good Essentials, cleanliness isn’t just a routine — it’s a standar
 - Product showcase with pricing
 - About section highlighting brand values
 - Embedded Google Form for customer contact
-- Fully static (HTML + CSS only)
+- Fully static (HTML, CSS and plain JavaScript, no build step)
 - No backend or database required
 - Easy deployment on GitHub Pages or any static host
 
@@ -57,11 +57,16 @@ The contact section uses **Google Forms**, embedded directly into the website us
 
 ## 📂 Project Structure
 
-├── index.html
-├── didigood.css
-├── assets/
-│ └── images/
-├── README.md
+```
+├── index.html          the whole page
+├── didigood.css        styles
+├── didigood.js         suds animation, product picker, menu
+├── didigood.html       redirect for links to the old address
+└── assets/
+    ├── fonts/          Gabarito and Hanken Grotesk (open licence)
+    ├── images/         web-sized images used on the page
+    └── originals/      full-size source images, not loaded by the page
+```
 
 ## 🚀 Getting Started
 
