@@ -4,30 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Didi Good Essentials | Household cleaning products</title>
-    <meta name="description" content="Hand sanitizer, concentrated bleach, toilet cleaner, liquid soap, Izal disinfectant and floor cleaner from Didi Good Essentials.">
+    <meta name="description" content="Order hand sanitizer, bleach, toilet cleaner, laundry soap and cleaning tools online from Didi Good Essentials.">
     <meta name="theme-color" content="#a8e6cf">
-    <link rel="icon" href="assets/images/drop.svg" type="image/svg+xml">
+    <link rel="icon" href="assets/images/mark.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script>document.documentElement.classList.add('js')</script>
     <link rel="stylesheet" href="didigood.css">
-    <script src="didigood.js" defer></script>
+    <script src="didigood.js" type="module"></script>
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
 
     <!-- Navbar -->
     <header class="nav">
-        <a class="logo" href="#hero">
-            <img src="assets/images/drop.svg" alt="" width="22" height="30">
-            Didi Good Essentials
-        </a>
-        <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+        <a class="logo" href="index.html"><img src="assets/images/logo.svg" alt="Didi Good Essentials" width="214" height="64"></a>
         <nav id="menu" aria-label="Main">
             <a href="#hero">Home</a>
-            <a href="#products">Products</a>
-            <a href="#about">About</a>
-            <a class="btn btn-small" href="#contact">Contact</a>
+            <a href="products.html">Shop</a>
+            <a href="#about">Our Standard</a>
+            <a href="#hello">Say Hello</a>
+            <a href="account.html">Account</a>
         </nav>
+        <button class="btn btn-small basket-button" type="button">Basket <span class="basket-count"></span></button>
+        <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     </header>
 
     <main id="main">
@@ -58,24 +57,33 @@
                 <div class="pick is-on">
                     <h2>Hand Sanitizer</h2>
                     <p class="price">GH₵ 24.99</p>
-                    <a class="btn" href="#contact" data-order="Hand Sanitizer" data-price="GH₵ 24.99">Order hand sanitizer</a>
+                    <a class="btn" href="products.html?item=hand-sanitizer" data-add="hand-sanitizer">Order hand sanitizer</a>
                 </div>
                 <div class="pick">
                     <h2>Concentrated Bleach</h2>
                     <p class="price">GH₵ 34.99</p>
-                    <a class="btn" href="#contact" data-order="Concentrated Bleach" data-price="GH₵ 34.99">Order bleach</a>
+                    <a class="btn" href="products.html?item=concentrated-bleach" data-add="concentrated-bleach">Order bleach</a>
                 </div>
                 <div class="pick">
                     <h2>Toilet Cleaner</h2>
                     <p class="price">GH₵ 14.99</p>
-                    <a class="btn" href="#contact" data-order="Toilet Cleaner" data-price="GH₵ 14.99">Order toilet cleaner</a>
+                    <a class="btn" href="products.html?item=toilet-cleaner" data-add="toilet-cleaner">Order toilet cleaner</a>
                 </div>
             </div>
         </section>
 
+        <!-- Promos: filled in from the dashboard, hidden when none are running -->
+        <section class="promos" id="promos" hidden>
+            <h2>Suds &amp; Savings</h2>
+            <ul class="promo-list"></ul>
+        </section>
+
         <!-- Products -->
         <section class="products" id="products">
-            <h2>Our essentials</h2>
+            <div class="section-head">
+                <h2>Shelf Favourites</h2>
+                <a class="btn btn-line" href="products.html">See the whole shelf</a>
+            </div>
             <ul class="range">
                 <li class="row row-mint">
                     <img src="assets/images/hand-sanitizer.webp" alt="Green bottle of Didi Good hand sanitizer" width="408" height="754" loading="lazy">
@@ -84,7 +92,7 @@
                         <p>For clean hands when soap and water aren’t close by.</p>
                     </div>
                     <p class="price">GH₵ 24.99</p>
-                    <a class="btn" href="#contact" data-order="Hand Sanitizer" data-price="GH₵ 24.99" aria-label="Order hand sanitizer">Order</a>
+                    <a class="btn" href="products.html?item=hand-sanitizer" data-add="hand-sanitizer" aria-label="Order hand sanitizer">Order</a>
                 </li>
                 <li class="row row-blue">
                     <img src="assets/images/concentrated-bleach.webp" alt="White jug of Didi Good concentrated bleach with a blue cap" width="338" height="764" loading="lazy">
@@ -93,7 +101,7 @@
                         <p>Liquid bleach that disinfects and whitens. Never mix it with toilet cleaner or any other product.</p>
                     </div>
                     <p class="price">GH₵ 34.99</p>
-                    <a class="btn" href="#contact" data-order="Concentrated Bleach" data-price="GH₵ 34.99" aria-label="Order concentrated bleach">Order</a>
+                    <a class="btn" href="products.html?item=concentrated-bleach" data-add="concentrated-bleach" aria-label="Order concentrated bleach">Order</a>
                 </li>
                 <li class="row row-yellow">
                     <img src="assets/images/toilet-cleaner.webp" alt="Angled bottle of Didi Good toilet cleaner with a green cap" width="305" height="691" loading="lazy">
@@ -102,7 +110,7 @@
                         <p>Disinfects and freshens the bowl. The angled neck reaches under the rim.</p>
                     </div>
                     <p class="price">GH₵ 14.99</p>
-                    <a class="btn" href="#contact" data-order="Toilet Cleaner" data-price="GH₵ 14.99" aria-label="Order toilet cleaner">Order</a>
+                    <a class="btn" href="products.html?item=toilet-cleaner" data-add="toilet-cleaner" aria-label="Order toilet cleaner">Order</a>
                 </li>
             </ul>
 
@@ -112,10 +120,10 @@
                     <p>Ask us for sizes and prices.</p>
                 </div>
                 <ul>
-                    <li><a href="#contact" data-order="Liquid Soap">Liquid soap</a></li>
-                    <li><a href="#contact" data-order="Izal Disinfectant">Izal disinfectant</a></li>
-                    <li><a href="#contact" data-order="Disinfectant Cleaner">Disinfectant cleaner</a></li>
-                    <li><a href="#contact" data-order="Floor Cleaner">Floor cleaner</a></li>
+                    <li><a href="products.html?item=liquid-soap">Liquid soap</a></li>
+                    <li><a href="products.html?item=izal-disinfectant">Izal disinfectant</a></li>
+                    <li><a href="products.html?item=disinfectant-cleaner">Disinfectant cleaner</a></li>
+                    <li><a href="products.html?item=floor-cleaner">Floor cleaner</a></li>
                 </ul>
             </div>
         </section>
@@ -133,28 +141,44 @@
             </div>
         </section>
 
-        <!-- Contact -->
-        <section class="contact" id="contact">
-            <div class="contact-copy">
-                <h2>Order or ask a question</h2>
-                <p class="order-note" role="status">Under “Special instructions”, write the products you want, how many, and a phone number we can reach you on.</p>
-                <p><a class="text-link" href="https://docs.google.com/forms/d/e/1FAIpQLSe_SKlYm_l33V3tN_fVDa6n6uuFWNMrw4CenYkwwI0cvORcYw/viewform" target="_blank" rel="noopener">Open the form in a new tab</a></p>
+        <!-- Messages go to the inbox in the dashboard -->
+        <section class="hello" id="hello">
+            <div class="hello-copy">
+                <h2>Say Hello</h2>
+                <p>Ask about a product, a bulk order or a delivery. Leave a number and we’ll get back to you.</p>
             </div>
-            <div class="form-wrapper">
-                <iframe title="Contact and order form" src="https://docs.google.com/forms/d/e/1FAIpQLSe_SKlYm_l33V3tN_fVDa6n6uuFWNMrw4CenYkwwI0cvORcYw/viewform?embedded=true" loading="lazy">Loading…</iframe>
+            <div class="panel" id="hello-form">
+                <noscript>Turn on JavaScript to send us a message.</noscript>
             </div>
         </section>
     </main>
 
     <!-- Footer -->
     <footer>
-        <p class="footer-name">Didi Good Essentials</p>
-        <nav aria-label="Footer">
-            <a href="#products">Products</a>
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
-        </nav>
-        <p>© 2026 Didi Good Essentials. All rights reserved.</p>
+        <div class="footer-top">
+            <div class="footer-brand">
+                <button class="footer-logo" type="button" aria-label="Didi Good Essentials"><img src="assets/images/logo-light.svg" alt="" width="214" height="64"></button>
+                <p>Stains out, freshness in.</p>
+            </div>
+            <nav aria-label="Shop">
+                <h2>The Shelf</h2>
+                <a href="products.html">Everything</a>
+                <a href="products.html?category=cleaners">Cleaners</a>
+                <a href="products.html?category=soaps">Soaps and laundry</a>
+                <a href="products.html?category=tools">Tools</a>
+            </nav>
+            <nav aria-label="Didi Good">
+                <h2>Didi Good</h2>
+                <a href="#about">Our Standard</a>
+                <a href="#hello">Say Hello</a>
+            </nav>
+            <nav aria-label="Account">
+                <h2>Your Corner</h2>
+                <a href="account.html">Sign in</a>
+                <a href="account.html">Your orders</a>
+            </nav>
+        </div>
+        <p class="footer-end">© 2026 Didi Good Essentials. All rights reserved.</p>
     </footer>
 </body>
 </html>
