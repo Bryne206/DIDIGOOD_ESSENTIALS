@@ -1,29 +1,34 @@
-import { $, $$, api, day, el, field, form, logo, money, openDialog, passwordForm } from './ui.js';
+import { $, $$, api, closeButton, day, el, field, form, icon, logo, money, openDialog, passwordForm } from './ui.js';
 
 const app = $('#app');
 const dialog = $('#dialog');
+const ask = $('#ask');
 const CATEGORIES = { cleaners: 'Cleaners', soaps: 'Soaps and laundry', tools: 'Tools' };
 const STATUS = { new: 'New', confirmed: 'Confirmed', delivered: 'Delivered', cancelled: 'Cancelled' };
 const LOW = 5;
 
 let me;
 let data = { orders: [], messages: [], products: [], promos: [], people: [] };
-let view = 'today';
+let view = 'overview';
 let orderFilter = 'open';
+let productFilter = 'all';
+let productSearch = '';
 let timer;
 
 const VIEWS = {
-    today: { name: 'Today', draw: drawToday },
-    orders: { name: 'Orders', draw: drawOrders, count: () => data.orders.filter(o => o.status === 'new').length },
-    stock: { name: 'Stock Room', draw: drawStock },
-    inbox: { name: 'Inbox', draw: drawInbox, count: () => data.messages.filter(m => m.status === 'new').length },
-    promos: { name: 'Promos', draw: drawPromos },
-    team: { name: 'Team', draw: drawTeam, admin: true },
-    customers: { name: 'Customers', draw: drawCustomers, admin: true },
-    account: { name: 'My Password', draw: drawAccount },
+    overview: { name: 'Overview', icon: 'grid', draw: drawOverview },
+    orders: { name: 'Orders', icon: 'orders', draw: drawOrders, count: () => data.orders.filter(o => o.status === 'new').length },
+    products: { name: 'Products', icon: 'products', draw: drawProducts },
+    messages: { name: 'Messages', icon: 'messages', draw: drawMessages, count: () => data.messages.filter(m => m.status === 'new').length },
+    promos: { name: 'Promos', icon: 'promos', draw: drawPromos },
+    staff: { name: 'Staff', icon: 'staff', draw: drawStaff, admin: true },
+    customers: { name: 'Customers', icon: 'customers', draw: drawCustomers, admin: true },
+    password: { name: 'Password', icon: 'lock', draw: drawPassword },
 };
 
 /* Signing in */
+
+const backToWebsite = () => el('a', { class: 'btn btn-small btn-line back', href: 'index.html' }, icon('left'), 'Back to website');
 
 function gate(content) {
     clearInterval(timer);
@@ -46,7 +51,7 @@ function askToSignIn() {
             },
         }),
         el('p', { class: 'aside' }, 'Forgot your password? Ask the admin to reset it.'),
-        el('p', {}, el('a', { href: 'index.html' }, 'Back to the shop')),
+        backToWebsite(),
     ]);
 }
 
@@ -58,20 +63,28 @@ async function enter(user, typed) {
     drawFrame();
     await refresh();
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.hidden && !dialog.open) refresh({ quiet: true }); }, 30000);
+    timer = setInterval(() => { if (!document.hidden && !dialog.open && !ask.open) refresh({ quiet: true }); }, 30000);
 }
 
 /* Frame and data */
 
 function drawFrame() {
+    const toggle = el('button', { class: 'round side-toggle', type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false', 'aria-controls': 'side-menu', onclick: () => openMenu(toggle.getAttribute('aria-expanded') === 'false') }, icon('menu'));
     app.className = 'frame';
     app.replaceChildren(
         el('aside', { class: 'side' },
-            el('a', { href: 'index.html', 'aria-label': 'Open the shop' }, logo()),
-            el('nav', { 'aria-label': 'Dashboard' }, Object.entries(VIEWS).filter(([, v]) => !v.admin || me.role === 'admin').map(([key, v]) =>
-                el('button', { type: 'button', 'data-view': key, onclick: () => go(key) }, v.name, el('span', { class: 'count' })))),
-            el('p', { class: 'who' }, me.name, el('button', { class: 'text-link', type: 'button', onclick: leave }, 'Sign out'))),
-        el('main', { id: 'main' }, el('p', { class: 'notice', role: 'status' }), el('div', { class: 'view' }, el('p', {}, 'Loading…'))));
+            logo(), backToWebsite(), toggle,
+            el('div', { id: 'side-menu' },
+                el('nav', { 'aria-label': 'Dashboard' }, Object.entries(VIEWS).filter(([, v]) => !v.admin || me.role === 'admin').map(([key, v]) =>
+                    el('button', { type: 'button', 'data-view': key, onclick: () => go(key) }, icon(v.icon), v.name, el('span', { class: 'count' })))),
+                el('div', { class: 'who' }, el('p', {}, me.name), el('button', { class: 'text-link', type: 'button', onclick: leave }, 'Sign out')))),
+        el('main', { class: 'view' }, el('p', {}, 'Loading…')));
+}
+
+/** On a phone the sections sit behind a menu button. */
+function openMenu(open) {
+    $('.side').classList.toggle('is-open', open);
+    $('.side-toggle').setAttribute('aria-expanded', open);
 }
 
 async function leave() {
@@ -81,6 +94,7 @@ async function leave() {
 
 function go(key) {
     view = key;
+    openMenu(false);
     say('');
     draw();
     scrollTo(0, 0);
@@ -92,17 +106,20 @@ function draw() {
         b.toggleAttribute('aria-current', b.dataset.view === view);
         $('.count', b).textContent = count || '';
     });
-    const waiting = VIEWS.orders.count() + VIEWS.inbox.count();
+    const waiting = VIEWS.orders.count() + VIEWS.messages.count();
     document.title = `${waiting ? `(${waiting}) ` : ''}Dashboard | Didi Good Essentials`;
     $('.view').replaceChildren(...VIEWS[view].draw());
 }
 
-const say = (message, bad = false) => {
+let hush;
+/** A short message at the foot of the screen. Good news leaves by itself, a problem stays. */
+function say(message, bad = false) {
     const notice = $('.notice');
-    if (!notice) return;
+    clearTimeout(hush);
     notice.textContent = message;
     notice.classList.toggle('is-bad', bad);
-};
+    if (message && !bad) hush = setTimeout(() => say(''), 5000);
+}
 
 let loads = 0;
 async function refresh({ quiet = false } = {}) {
@@ -124,7 +141,7 @@ async function refresh({ quiet = false } = {}) {
     }
 }
 
-/** Saves a change, then shows the fresh data. Reports a failure at the top of the page. */
+/** Saves a change, then shows the fresh data. Reports a failure in the notice. */
 async function save(path, options, message) {
     say('');
     try {
@@ -133,26 +150,49 @@ async function save(path, options, message) {
     } catch (err) {
         if (err.status === 401) return askToSignIn();
         say(err.message, true);
-        scrollTo(0, 0);
     }
     await refresh();
 }
 
 const button = (label, onclick, kind = 'btn-line') => el('button', { class: `btn btn-small ${kind}`, type: 'button', onclick }, label);
-const heading = (title, ...actions) => el('div', { class: 'view-head' }, el('h1', {}, title), ...actions);
+const heading = (title, ...actions) => el('header', { class: 'view-head' }, el('h1', {}, title), ...actions);
+const add = (label, onclick) => el('button', { class: 'btn btn-small', type: 'button', onclick }, icon('plus'), label);
 const nothing = message => el('p', { class: 'nothing' }, message);
+const tag = (kind, label) => el('span', { class: `tag tag-${kind}` }, label);
 
-function sheet(title, ...content) {
+/** One line of a list. Pressing it opens the details. */
+const row = ({ thumb, title, flag, sub, middle, value, state, open }) => el('li', {}, el('button', { class: 'row', type: 'button', onclick: open },
+    thumb && el('span', { class: 'thumb' }, el('img', { src: thumb, alt: '' })),
+    el('span', { class: 'row-main' }, el('span', { class: 'row-title' }, title, flag), sub && el('span', { class: 'row-sub' }, sub)),
+    middle !== undefined && el('span', { class: 'row-middle' }, middle),
+    value !== undefined && el('span', { class: 'row-value' }, value),
+    el('span', { class: 'row-state' }, state)));
+
+/** A list with column names, or a sentence when there's nothing to list. */
+const list = (columns, rows, empty) => rows.length
+    ? el('div', { class: `list${columns.length === 4 ? '' : ' list-short'}` }, el('div', { class: 'row row-names', 'aria-hidden': 'true' }, columns.map(name => el('span', {}, name))), el('ul', {}, rows))
+    : nothing(empty);
+
+const chips = (label, options, chosen, choose) => el('div', { class: 'chips', role: 'group', 'aria-label': label }, Object.entries(options).map(([key, name]) =>
+    el('button', { type: 'button', 'aria-pressed': String(key === chosen), onclick: () => choose(key) }, name)));
+
+/** Details and forms slide in from the right. */
+function details(title, ...content) {
     dialog.replaceChildren(
-        el('div', { class: 'drawer-head' }, el('h2', {}, title), el('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, '×')),
-        el('div', { class: 'sheet-body' }, ...content));
+        el('div', { class: 'drawer-head' }, el('h2', {}, title), closeButton(dialog)),
+        el('div', { class: 'drawer-body stack' }, ...content.filter(Boolean)));
+    dialog.scrollTop = 0;
     openDialog(dialog);
 }
 
+/** Closes the details, then runs something that changes the data. */
+const finish = run => () => { dialog.close(); run(); };
+
 /** Asks before anything that can't be taken back or that locks someone out. */
 function confirmFirst(title, detail, action, run) {
-    sheet(title, el('p', {}, detail), el('div', { class: 'actions' },
-        button(action, () => { dialog.close(); run(); }, ''), button('Go back', () => dialog.close())));
+    ask.replaceChildren(el('h2', {}, title), el('p', {}, detail), el('div', { class: 'actions' },
+        button(action, () => { ask.close(); dialog.close(); run(); }, ''), button('Go back', () => ask.close())));
+    openDialog(ask);
 }
 
 function contact(phone, message) {
@@ -165,95 +205,97 @@ function contact(phone, message) {
 
 const when = value => new Date(value).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/* Today */
+/* Overview */
 
-function drawToday() {
+const isLow = p => p.active && p.stock !== null && p.stock <= LOW;
+
+function drawOverview() {
     const month = new Date().toISOString().slice(0, 7);
     const sold = data.orders.filter(o => o.status === 'delivered' && o.created_at.startsWith(month)).reduce((sum, o) => sum + o.total, 0);
-    const newOrders = data.orders.filter(o => o.status === 'new');
-    const unread = data.messages.filter(m => m.status === 'new');
-    const low = data.products.filter(p => p.active && p.stock !== null && p.stock <= LOW).sort((a, b) => a.stock - b.stock);
-    const unsure = data.products.filter(p => p.needs_review);
-    const figure = (value, label, target) => el('button', { type: 'button', onclick: () => go(target) }, el('strong', {}, value), el('span', {}, label));
+    const low = data.products.filter(isLow);
+    const unsure = data.products.filter(p => p.needs_review).length;
+    const figure = (label, value, open) => el('button', { type: 'button', onclick: open }, el('span', {}, label), el('strong', {}, value));
+    const part = (title, target, content) => el('section', {},
+        el('div', { class: 'part-head' }, el('h2', {}, title), el('button', { class: 'text-link', type: 'button', onclick: () => go(target) }, 'View all')), content);
     return [
-        heading(`Hello, ${me.name.split(' ')[0]}`, el('p', {}, new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))),
+        heading('Overview'),
         el('div', { class: 'figures' },
-            figure(newOrders.length, newOrders.length === 1 ? 'new order' : 'new orders', 'orders'),
-            figure(unread.length, unread.length === 1 ? 'new message' : 'new messages', 'inbox'),
-            figure(low.length, 'running low', 'stock'),
-            figure(money(sold), 'delivered from this month’s orders', 'orders')),
-        unsure.length > 0 && el('section', { class: 'todo' },
-            el('h2', {}, 'Check these prices'),
-            el('p', {}, 'These products went up with an estimated price. Open each one, set your price and save.'),
-            el('div', { class: 'actions' }, unsure.map(p => button(`${p.name}, ${money(p.price)}`, () => editProduct(p))))),
-        el('section', {}, el('h2', {}, 'Waiting for you'),
-            newOrders.length + unread.length ? [...newOrders.slice(0, 5).map(orderCard), ...unread.slice(0, 5).map(messageCard)] : nothing('Nothing waiting. New orders and messages show up here.')),
-        low.length > 0 && el('section', {}, el('h2', {}, 'Running low'), stockTable(low)),
+            figure('New orders', VIEWS.orders.count(), () => { orderFilter = 'new'; go('orders'); }),
+            figure('New messages', VIEWS.messages.count(), () => go('messages')),
+            figure('Running low', low.length, () => { productFilter = 'low'; go('products'); }),
+            figure('Delivered this month', money(sold), () => { orderFilter = 'delivered'; go('orders'); })),
+        unsure > 0 && el('p', { class: 'hint' }, `${unsure} ${unsure === 1 ? 'product has' : 'products have'} an estimated price.`,
+            el('button', { class: 'text-link', type: 'button', onclick: () => { productFilter = 'review'; go('products'); } }, 'Review prices')),
+        part('Latest orders', 'orders', orderList(data.orders.slice(0, 5), 'No orders yet. They appear here as soon as a customer checks out.')),
+        part('Products', 'products', productList([...low, ...data.products.filter(p => !isLow(p))].slice(0, 6))),
+        part('Latest messages', 'messages', messageList(data.messages.slice(0, 4))),
     ].filter(Boolean);
 }
 
 /* Orders */
 
-function orderCard(o) {
-    const move = (status, label, kind) => button(label, () => save(`orders?id=${o.id}`, { method: 'PATCH', body: { status } }, `Order ${o.id} is now ${STATUS[status].toLowerCase()}.`), kind);
+const orderList = (orders, empty) => list(['Customer', 'Items', 'Total', 'Status'], orders.map(o => {
+    const pieces = o.items.reduce((sum, i) => sum + i.qty, 0);
+    return row({
+        title: o.customer_name, sub: `Order ${o.id}, ${when(o.created_at)}`, middle: `${pieces} ${pieces === 1 ? 'item' : 'items'}`,
+        value: money(o.total), state: tag(o.status, STATUS[o.status]), open: () => showOrder(o),
+    });
+}), empty);
+
+function showOrder(o) {
+    const move = (status, label, kind) => button(label, finish(() => save(`orders?id=${o.id}`, { method: 'PATCH', body: { status } }, `Order ${o.id} is now ${STATUS[status].toLowerCase()}.`)), kind);
     const cancel = button('Cancel order', () => confirmFirst(`Cancel order ${o.id}?`, 'The items go back into stock. The customer sees it as cancelled.', 'Cancel order',
         () => save(`orders?id=${o.id}`, { method: 'PATCH', body: { status: 'cancelled' } }, `Order ${o.id} is cancelled.`)));
     const actions = {
-        new: [move('confirmed', 'Confirm', ''), cancel],
+        new: [move('confirmed', 'Confirm order', ''), cancel],
         confirmed: [move('delivered', 'Mark delivered', ''), cancel],
         delivered: [move('confirmed', 'Not delivered yet')],
-        cancelled: [move('new', 'Reopen')],
+        cancelled: [move('new', 'Reopen order')],
     }[o.status];
-    return el('article', { class: 'item' },
-        el('div', { class: 'item-head' }, el('h3', {}, `Order ${o.id}`), el('span', { class: `tag tag-${o.status}` }, STATUS[o.status]), el('time', { datetime: o.created_at }, when(o.created_at))),
-        el('div', { class: 'item-columns' },
-            el('div', {}, el('p', {}, el('strong', {}, o.customer_name)), el('p', { class: 'keep-lines' }, o.address), o.note && el('p', { class: 'keep-lines note' }, o.note)),
-            el('ul', {}, o.items.map(i => el('li', {}, el('span', {}, `${i.qty} × ${i.name}`), el('span', {}, money(i.price * i.qty)))),
-                el('li', { class: 'sum' }, el('span', {}, 'Total'), el('span', {}, money(o.total))))),
-        el('div', { class: 'actions' }, actions, contact(o.phone, `Hello ${o.customer_name}, this is Didi Good Essentials about your order ${o.id}.`)));
+    details(`Order ${o.id}`,
+        el('p', { class: 'state' }, tag(o.status, STATUS[o.status]), el('time', { datetime: o.created_at }, when(o.created_at))),
+        el('ul', { class: 'sums' }, o.items.map(i => el('li', {}, el('span', {}, `${i.qty} × ${i.name}`), el('span', {}, money(i.price * i.qty)))),
+            el('li', { class: 'sum' }, el('span', {}, 'Total'), el('span', {}, money(o.total)))),
+        el('div', {}, el('h3', {}, o.customer_name), el('p', { class: 'keep-lines' }, o.address)),
+        o.note && el('div', {}, el('h3', {}, 'Note'), el('p', { class: 'keep-lines' }, o.note)),
+        el('div', { class: 'actions' }, contact(o.phone, `Hello ${o.customer_name}, this is Didi Good Essentials about your order ${o.id}.`)),
+        el('div', { class: 'actions actions-end' }, actions));
 }
 
 function drawOrders() {
-    const filters = { open: 'Open', new: 'New', confirmed: 'Confirmed', delivered: 'Delivered', cancelled: 'Cancelled', all: 'All' };
     const match = o => orderFilter === 'all' || (orderFilter === 'open' ? ['new', 'confirmed'].includes(o.status) : o.status === orderFilter);
-    const shown = data.orders.filter(match);
     return [
         heading('Orders'),
-        el('div', { class: 'chips', role: 'group', 'aria-label': 'Show orders' }, Object.entries(filters).map(([key, name]) =>
-            el('button', { type: 'button', 'aria-pressed': String(orderFilter === key), onclick: () => { orderFilter = key; draw(); } }, name))),
-        ...(shown.length ? shown.map(orderCard) : [nothing(data.orders.length ? 'No orders here.' : 'No orders yet. They appear here as soon as a customer checks out.')]),
+        chips('Show orders', { open: 'Open', ...STATUS, all: 'All' }, orderFilter, key => { orderFilter = key; draw(); }),
+        orderList(data.orders.filter(match), data.orders.length ? 'No orders here.' : 'No orders yet. They appear here as soon as a customer checks out.'),
     ];
 }
 
-/* Stock Room */
+/* Products */
 
-function stockTable(products) {
-    const change = (p, by) => save(`products?id=${p.id}`, { method: 'PATCH', body: { adjust: by } });
-    return el('ul', { class: 'stock' }, products.map(p => el('li', { class: p.active ? '' : 'is-hidden' },
-        el('div', { class: 'thumb' }, el('img', { src: p.image || 'assets/images/drop.webp', alt: '' })),
-        el('div', { class: 'stock-name' }, el('h3', {}, p.name),
-            el('p', {}, [CATEGORIES[p.category], p.size].filter(Boolean).join(', ')),
-            el('p', { class: 'flags' },
-                !p.active && el('span', { class: 'tag tag-cancelled' }, 'Hidden'),
-                p.needs_review && el('span', { class: 'tag tag-new' }, 'Check price'),
-                p.active && p.stock !== null && p.stock <= LOW && el('span', { class: 'tag tag-low' }, p.stock ? 'Low' : 'Sold out'))),
-        el('p', { class: 'price' }, p.price === null ? 'No price' : money(p.price)),
-        p.stock === null
-            ? el('p', { class: 'stepper' }, 'Not counted')
-            : el('div', { class: 'stepper' },
-                el('button', { type: 'button', 'aria-label': `One less ${p.name}`, disabled: p.stock === 0, onclick: () => change(p, -1) }, '−'),
-                el('span', {}, p.stock),
-                el('button', { type: 'button', 'aria-label': `One more ${p.name}`, onclick: () => change(p, 1) }, '+')),
-        button('Edit', () => editProduct(p)))));
-}
+const productList = products => list(['Product', 'Category', 'Price', 'Stock'], products.map(p => row({
+    thumb: p.image || 'assets/images/drop.webp', title: p.name, sub: p.size,
+    flag: !p.active ? tag('cancelled', 'Hidden') : p.needs_review && tag('new', 'Check price'),
+    middle: CATEGORIES[p.category], value: p.price === null ? 'Ask us' : money(p.price),
+    state: p.stock === null ? 'Not counted' : p.stock === 0 ? tag('low', 'Sold out') : isLow(p) ? tag('low', `${p.stock} left`) : `${p.stock} in stock`,
+    open: () => editProduct(p),
+})), 'No products match that.');
 
-function drawStock() {
-    const counted = data.products.some(p => p.stock !== null);
+function drawProducts() {
+    const filters = { all: 'All', ...CATEGORIES, low: 'Running low', ...(data.products.some(p => p.needs_review) && { review: 'Check price' }) };
+    if (!filters[productFilter]) productFilter = 'all';
+    const shown = () => productList(data.products.filter(p =>
+        (productFilter === 'all' || (productFilter === 'low' ? isLow(p) : productFilter === 'review' ? p.needs_review : p.category === productFilter))
+        && p.name.toLowerCase().includes(productSearch.trim().toLowerCase())));
+    const results = el('div', {}, shown());
     return [
-        heading('Stock Room', button('Add product', () => editProduct(), '')),
-        !counted && el('p', { class: 'todo' }, 'No product has a stock count yet, so customers can always order. Open a product and enter how many you have to start counting.'),
-        data.products.length ? stockTable(data.products) : nothing('No products yet.'),
-    ].filter(Boolean);
+        heading('Products', add('Add product', () => editProduct())),
+        el('div', { class: 'tools' },
+            chips('Show products', filters, productFilter, key => { productFilter = key; draw(); }),
+            el('label', { class: 'search' }, el('span', { class: 'hidden' }, 'Search products'), icon('search'),
+                el('input', { type: 'search', placeholder: 'Search products', value: productSearch, oninput: e => { productSearch = e.target.value; results.replaceChildren(shown()); } }))),
+        results,
+    ];
 }
 
 /** Photos are shrunk in the browser, so a phone picture uploads quickly. */
@@ -302,57 +344,64 @@ function editProduct(p) {
         ],
         async submit(values) {
             const body = { name: values.name, description: values.description, category: values.category, size: values.size, price: readPrice(values.price), active: values.active === 'on' };
-            // Send stock only when it was edited, so an order placed meanwhile isn't undone
+            // A changed count is sent as the difference, so an order placed meanwhile isn't undone
             const stock = readCount(values.stock);
-            if (!p || stock !== p.stock) body.stock = stock;
+            const counted = p && p.stock !== null && stock !== null;
+            if (!counted) body.stock = stock;
             if (values.photo.size) body.image = (await api('image', { method: 'POST', body: { data: await shrink(values.photo) } })).image;
             await api(p ? `products?id=${p.id}` : 'products', { method: p ? 'PATCH' : 'POST', body });
+            if (counted && stock !== p.stock) await api(`products?id=${p.id}`, { method: 'PATCH', body: { adjust: stock - p.stock } });
             dialog.close();
             say(`${values.name} is saved.`);
             await refresh();
         },
     });
-    sheet(p ? p.name : 'New product', editor, p && el('button', { class: 'text-link danger', type: 'button', onclick: () => confirmFirst(`Delete ${p.name}?`, 'It leaves the shop for good. Past orders keep its name and price. To take it off sale for a while, untick “Show in the shop” instead.', 'Delete product',
+    details(p ? p.name : 'New product', editor, p && el('button', { class: 'text-link danger', type: 'button', onclick: () => confirmFirst(`Delete ${p.name}?`, 'It leaves the shop for good. Past orders keep its name and price. To take it off sale for a while, untick “Show in the shop” instead.', 'Delete product',
         () => save(`products?id=${p.id}`, { method: 'DELETE' }, `${p.name} is deleted.`)) }, 'Delete product'));
 }
 
-/* Inbox */
+/* Messages */
 
-function messageCard(m) {
+const messageList = messages => list(['From', 'Received', 'Status'], messages.map(m => row({
+    title: m.name, sub: m.body, middle: when(m.created_at),
+    state: m.status === 'replied' ? tag('delivered', 'Replied') : tag('new', 'New'), open: () => showMessage(m),
+})), 'No messages yet. Anything sent from “Say Hello” lands here.');
+
+function showMessage(m) {
     const replied = m.status === 'replied';
-    return el('article', { class: 'item' },
-        el('div', { class: 'item-head' }, el('h3', {}, m.name), el('span', { class: `tag tag-${replied ? 'delivered' : 'new'}` }, replied ? 'Replied' : 'New'), el('time', { datetime: m.created_at }, when(m.created_at))),
+    details(m.name,
+        el('p', { class: 'state' }, replied ? tag('delivered', 'Replied') : tag('new', 'New'), el('time', { datetime: m.created_at }, when(m.created_at))),
         el('p', { class: 'keep-lines' }, m.body),
-        el('div', { class: 'actions' },
-            button(replied ? 'Mark as new' : 'Mark replied', () => save(`messages?id=${m.id}`, { method: 'PATCH', body: { status: replied ? 'new' : 'replied' } }), replied ? 'btn-line' : ''),
-            contact(m.phone, `Hello ${m.name}, this is Didi Good Essentials. Thank you for your message.`),
+        el('div', { class: 'actions' }, contact(m.phone, `Hello ${m.name}, this is Didi Good Essentials. Thank you for your message.`)),
+        el('div', { class: 'actions actions-end' },
+            button(replied ? 'Mark as new' : 'Mark replied', finish(() => save(`messages?id=${m.id}`, { method: 'PATCH', body: { status: replied ? 'new' : 'replied' } })), replied ? 'btn-line' : ''),
             button('Delete', () => confirmFirst('Delete this message?', `The message from ${m.name} is removed for good.`, 'Delete message', () => save(`messages?id=${m.id}`, { method: 'DELETE' }, 'Message deleted.')))));
 }
 
-function drawInbox() {
-    return [heading('Inbox'), ...(data.messages.length ? data.messages.map(messageCard) : [nothing('No messages yet. Anything sent from “Say Hello” lands here.')])];
+function drawMessages() {
+    return [heading('Messages'), messageList(data.messages)];
 }
 
 /* Promos */
 
 const reach = p => p.product_id ? data.products.find(x => x.id === p.product_id)?.name ?? 'One product' : p.category ? `All ${CATEGORIES[p.category].toLowerCase()}` : 'The whole shop';
 
+const promoState = p => p.live ? tag('delivered', 'Live') : tag('cancelled', !p.active ? 'Off' : p.starts_on > new Date().toISOString().slice(0, 10) ? 'Starts soon' : 'Ended');
+
 function drawPromos() {
     return [
-        heading('Promos', button('Add promo', () => editPromo(), '')),
-        el('p', {}, 'Live promos show under “Suds & Savings” on the home page. A discount changes the shop price by itself, and the old price is shown crossed out.'),
-        ...(data.promos.length ? data.promos.map(p => el('article', { class: 'item' },
-            el('div', { class: 'item-head' }, el('h3', {}, p.title), el('span', { class: `tag tag-${p.live ? 'delivered' : 'cancelled'}` }, p.live ? 'Live' : !p.active ? 'Off' : p.starts_on > new Date().toISOString().slice(0, 10) ? 'Starts soon' : 'Ended')),
-            p.body && el('p', {}, p.body),
-            el('p', {}, [p.percent_off === null ? 'No discount' : `${p.percent_off}% off`, reach(p), `${day(p.starts_on)} to ${p.ends_on ? day(p.ends_on) : 'when you switch it off'}`].join(', ')),
-            el('div', { class: 'actions' }, button('Edit', () => editPromo(p)),
-                button('Delete', () => confirmFirst(`Delete ${p.title}?`, 'It leaves the shop right away and prices go back to normal.', 'Delete promo', () => save(`promos?id=${p.id}`, { method: 'DELETE' }, 'Promo deleted.')))))) : [nothing('No promos yet. Add one to show it on the home page.')]),
+        heading('Promos', add('Add promo', () => editPromo())),
+        el('p', { class: 'intro' }, 'Live promos show on the home page, and a discount changes the shop price by itself.'),
+        list(['Promo', 'Dates', 'Discount', 'Status'], data.promos.map(p => row({
+            title: p.title, sub: reach(p), middle: p.ends_on ? `${day(p.starts_on)} to ${day(p.ends_on)}` : `From ${day(p.starts_on)}`,
+            value: p.percent_off === null ? 'None' : `${p.percent_off}% off`, state: promoState(p), open: () => editPromo(p),
+        })), 'No promos yet. Add one to show it on the home page.'),
     ];
 }
 
 function editPromo(p) {
     const covers = p?.product_id ? `product:${p.product_id}` : p?.category ? `category:${p.category}` : '';
-    sheet(p ? p.title : 'New promo', form({
+    details(p ? p.title : 'New promo', form({
         action: p ? 'Save promo' : 'Add promo',
         children: [
             field('Title', { name: 'title', maxlength: 60, value: p?.title, required: true }),
@@ -381,23 +430,32 @@ function editPromo(p) {
             say(`${values.title} is saved.`);
             await refresh();
         },
-    }));
+    }), p && el('button', { class: 'text-link danger', type: 'button', onclick: () => confirmFirst(`Delete ${p.title}?`, 'It leaves the shop right away and prices go back to normal.', 'Delete promo',
+        () => save(`promos?id=${p.id}`, { method: 'DELETE' }, 'Promo deleted.')) }, 'Delete promo'));
 }
 
-/* Team and customers */
+/* Staff and customers */
 
 function showPassword(name, login, password) {
-    sheet('Temporary password',
+    dialog.close();
+    ask.replaceChildren(el('h2', {}, 'Temporary password'),
         el('p', {}, `Give this to ${name}. It’s shown only once, and they choose their own when they sign in.`),
         el('p', { class: 'secret' }, el('span', {}, `Sign in as ${login}`), el('strong', {}, password)),
-        button('Done', () => dialog.close(), ''));
+        button('Done', () => ask.close(), ''));
+    openDialog(ask);
 }
 
-function personCard(u) {
-    const detail = [u.login, u.role === 'customer' && `${u.orders} ${u.orders === 1 ? 'order' : 'orders'}`, `since ${day(u.created_at)}`, u.must_change && 'has a temporary password'].filter(Boolean).join(', ');
-    return el('article', { class: 'item person' },
-        el('div', {}, el('div', { class: 'item-head' }, el('h3', {}, u.name), !u.active && el('span', { class: 'tag tag-cancelled' }, 'Disabled')), el('p', {}, detail)),
-        el('div', { class: 'actions' },
+const personList = (people, middle, empty) => list(['Name', 'Joined', middle, 'Account'], people.map(u => row({
+    title: u.name, sub: u.login, middle: day(u.created_at), value: u.role === 'customer' ? String(u.orders) : u.must_change ? 'Temporary' : 'Own',
+    state: u.active ? tag('delivered', 'Active') : tag('cancelled', 'Disabled'), open: () => showPerson(u),
+})), empty);
+
+function showPerson(u) {
+    details(u.name,
+        el('p', { class: 'state' }, u.active ? tag('delivered', 'Active') : tag('cancelled', 'Disabled'), `Joined ${day(u.created_at)}`),
+        el('p', {}, `Signs in as ${u.login}.`, u.must_change ? ' Still on a temporary password.' : ''),
+        u.role === 'customer' && el('div', { class: 'actions' }, contact(u.login, `Hello ${u.name}, this is Didi Good Essentials.`)),
+        el('div', { class: 'actions actions-end' },
             button('Reset password', () => confirmFirst(`Reset ${u.name}’s password?`, 'Their current password stops working and they’re signed out everywhere. You get a temporary one to give them.', 'Reset password', async () => {
                 try {
                     const { password } = await api(`people?id=${u.id}`, { method: 'PATCH', body: { reset: true } });
@@ -406,21 +464,20 @@ function personCard(u) {
                 refresh();
             })),
             u.active
-                ? button('Disable', () => confirmFirst(`Disable ${u.name}?`, 'They’re signed out right away and can’t sign in until you enable them again.', 'Disable account', () => save(`people?id=${u.id}`, { method: 'PATCH', body: { active: false } }, `${u.name} is disabled.`)))
-                : button('Enable', () => save(`people?id=${u.id}`, { method: 'PATCH', body: { active: true } }, `${u.name} can sign in again.`), '')));
+                ? button('Disable account', () => confirmFirst(`Disable ${u.name}?`, 'They’re signed out right away and can’t sign in until you enable them again.', 'Disable account', () => save(`people?id=${u.id}`, { method: 'PATCH', body: { active: false } }, `${u.name} is disabled.`)))
+                : button('Enable account', finish(() => save(`people?id=${u.id}`, { method: 'PATCH', body: { active: true } }, `${u.name} can sign in again.`)), '')));
 }
 
-function drawTeam() {
-    const staff = data.people.filter(u => u.role === 'staff');
+function drawStaff() {
     return [
-        heading('Team', button('Add staff', addStaff, '')),
-        el('p', {}, 'Staff can handle orders, stock, messages and promos. Only you can see this page and the customer list.'),
-        ...(staff.length ? staff.map(personCard) : [nothing('No staff yet.')]),
+        heading('Staff', add('Add staff', addStaff)),
+        el('p', { class: 'intro' }, 'Staff can handle orders, products, messages and promos. Only you can see this page and the customer list.'),
+        personList(data.people.filter(u => u.role === 'staff'), 'Password', 'No staff yet.'),
     ];
 }
 
 function addStaff() {
-    sheet('New staff member', form({
+    details('New staff member', form({
         action: 'Add staff',
         children: [
             field('Name', { name: 'name', maxlength: 80, required: true }),
@@ -435,18 +492,17 @@ function addStaff() {
 }
 
 function drawCustomers() {
-    const customers = data.people.filter(u => u.role === 'customer');
     return [
         heading('Customers'),
-        el('p', {}, 'When someone forgets their password, check you’re speaking to the right person on the phone number below, then reset it.'),
-        ...(customers.length ? customers.map(personCard) : [nothing('No customers yet. An account is created at checkout.')]),
+        el('p', { class: 'intro' }, 'If someone forgets their password, check you’re speaking to the right person on their phone number, then reset it.'),
+        personList(data.people.filter(u => u.role === 'customer'), 'Orders', 'No customers yet. An account is created at checkout.'),
     ];
 }
 
-function drawAccount() {
+function drawPassword() {
     return [
-        heading('My Password'),
-        el('p', {}, `You sign in as ${me.login}. Changing your password signs you out on every other device.`),
+        heading('Password'),
+        el('p', { class: 'intro' }, `You sign in as ${me.login}. Changing your password signs you out on every other device.`),
         el('div', { class: 'narrow' }, passwordForm({ done: user => { me = user; say('Your password is changed.'); draw(); } })),
     ];
 }

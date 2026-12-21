@@ -1,5 +1,5 @@
 import { $, $$, api, day, el, field, form, logo, still } from './ui.js';
-import { addToBasket, loadProducts, price, promoLink, promoReach } from './shop.js';
+import { addToBasket, card, loadProducts, price, promoLink, promoReach } from './shop.js';
 
 /* Suds: cover the hero in foam, then clean it off with one squeegee stroke */
 const foam = $('.foam');
@@ -108,6 +108,7 @@ function choose(n) {
     ).onfinish = settle;
 }
 bottles.forEach((b, i) => b.addEventListener('click', () => choose(i)));
+$$('[data-turn]').forEach(b => b.addEventListener('click', () => choose((+hero.dataset.current + +b.dataset.turn + 3) % 3)));
 
 /* Order buttons fill the basket. Without the shop's data they stay links to the product page. */
 $$('[data-add]').forEach(a => a.addEventListener('click', e => {
@@ -125,17 +126,24 @@ loadProducts().then(products => $$('[data-price]').forEach(node => {
     button.remove();
 })).catch(() => {});
 
-/* Promos */
-api('promos').then(promos => {
+/* Shelf Favourites */
+loadProducts().then(products => $('#favourites .grid').append(...products.filter(p => p.price !== null).slice(0, 8).map(p => card(p))))
+    .catch(() => { $('#favourites').hidden = true; });
+
+/* Promos. One for a category or the whole shop borrows a photo from a product it covers. */
+Promise.all([api('promos'), loadProducts()]).then(([promos, products]) => {
     if (!promos.length) return;
-    $('.promo-list').append(...promos.map((p, i) => el('li', { class: `promo field-${['yellow', 'blue', 'mint'][i % 3]}` },
-        el('div', { class: 'promo-copy' },
-            p.percent_off !== null && el('p', { class: 'promo-off' }, `${p.percent_off}%`, el('span', {}, ' off')),
-            el('h3', {}, p.title),
-            p.body && el('p', {}, p.body),
-            el('p', { class: 'promo-reach' }, [promoReach(p), p.ends_on && `Ends ${day(p.ends_on)}`].filter(Boolean).join('. ')),
-            el('a', { class: 'btn', href: promoLink(p) }, p.slug ? 'See it' : 'Shop now')),
-        p.image && el('img', { src: p.image, alt: '' }))));
+    $('.promo-list').append(...promos.map((p, i) => {
+        const image = p.image || products.find(x => x.image && (!p.category || x.category === p.category))?.image;
+        return el('li', { class: `promo field-${['yellow', 'mint', 'blue'][i % 3]}` },
+            el('div', { class: 'promo-copy' },
+                p.percent_off !== null && el('p', { class: 'promo-off' }, `${p.percent_off}% off`),
+                el('h3', {}, p.title),
+                p.body && el('p', {}, p.body),
+                el('p', { class: 'promo-reach' }, [promoReach(p), p.ends_on && `Ends ${day(p.ends_on)}`].filter(Boolean).join('. ')),
+                el('a', { class: 'btn btn-small btn-light', href: promoLink(p) }, p.slug ? 'See it' : 'Shop now')),
+            el('div', { class: 'promo-art' }, image && el('img', { src: image, alt: '' })));
+    }));
     $('.promos').hidden = false;
 }).catch(() => {});
 

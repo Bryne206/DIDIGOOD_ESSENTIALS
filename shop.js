@@ -1,5 +1,5 @@
 /* Basket, sign-in, checkout, menu and footer: everything the shop pages share */
-import { $, $$, api, el, field, form, logo, money, openDialog, passwordForm, still } from './ui.js';
+import { $, $$, api, closeButton, el, field, form, logo, money, openDialog, passwordForm, still } from './ui.js';
 
 /* Products */
 
@@ -13,6 +13,7 @@ export function loadProducts({ fresh = false } = {}) {
     return request;
 }
 
+export const CATEGORIES = { cleaners: 'Cleaners', soaps: 'Soaps and laundry', tools: 'Tools' };
 export const FIELDS = { cleaners: 'blue', soaps: 'mint', tools: 'yellow' };
 
 export const price = p => el('p', { class: 'price' },
@@ -23,11 +24,22 @@ export const picture = p => p.image
     ? el('img', { src: p.image, alt: '', loading: 'lazy' })
     : el('img', { class: 'no-photo', src: 'assets/images/drop.webp', alt: '' });
 
+/** A product in a grid. open(product) runs on a plain click; otherwise the link leads to the product page. */
+export function card(p, open) {
+    const few = p.stock > 0 && p.stock <= 5;
+    return el('li', { class: `card field-${FIELDS[p.category]}` },
+        el('a', { class: 'card-main', href: `products.html?item=${p.slug}`, onclick: e => { if (!open || e.metaKey || e.ctrlKey) return; e.preventDefault(); open(p); } },
+            el('div', { class: 'card-field' }, picture(p), p.was && el('span', { class: 'off' }, `${Math.round(100 - p.price / p.was * 100)}% off`)),
+            el('h3', {}, p.name),
+            el('p', { class: few ? 'meta few' : 'meta' }, few ? `Only ${p.stock} left` : p.size || CATEGORIES[p.category])),
+        el('div', { class: 'card-buy' }, price(p), buyButton(p, 'Add')));
+}
+
 /** The right button for a product: add it, ask about it, or sold out. */
 export function buyButton(p, label = 'Add to basket') {
-    if (p.price === null) return el('a', { class: 'btn btn-line', href: `index.html?ask=${encodeURIComponent(p.name)}#hello`, 'aria-label': `Ask about ${p.name}` }, 'Ask us');
-    if (p.stock === 0) return el('button', { class: 'btn', type: 'button', disabled: true }, 'Sold out');
-    return el('button', { class: 'btn', type: 'button', 'aria-label': `${label}: ${p.name}`, onclick: () => addToBasket(p.slug) }, label);
+    if (p.price === null) return el('a', { class: 'btn btn-small btn-line', href: `index.html?ask=${encodeURIComponent(p.name)}#hello`, 'aria-label': `Ask about ${p.name}` }, 'Ask us');
+    if (p.stock === 0) return el('button', { class: 'btn btn-small', type: 'button', disabled: true }, 'Sold out');
+    return el('button', { class: 'btn btn-small', type: 'button', 'aria-label': `${label}: ${p.name}`, onclick: () => addToBasket(p.slug) }, label);
 }
 
 /* Basket: { slug: quantity }, kept in this browser */
@@ -71,7 +83,7 @@ function show(title, ...content) {
     drawer.replaceChildren(
         el('div', { class: 'drawer-head' },
             el('h2', { tabindex: '-1' }, title),
-            el('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => drawer.close() }, '×')),
+            closeButton(drawer)),
         el('div', { class: 'drawer-body' }, ...content));
     drawer.scrollTop = 0;
 }
@@ -227,7 +239,7 @@ const menu = $('#menu');
 const setMenu = open => {
     menu.classList.toggle('is-open', open);
     button.setAttribute('aria-expanded', open);
-    button.textContent = open ? 'Close' : 'Menu';
+    button.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
 };
 button.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')));
 menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });

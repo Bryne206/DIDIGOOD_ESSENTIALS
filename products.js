@@ -1,5 +1,5 @@
-import { $, $$, api, el, openDialog, still } from './ui.js';
-import { FIELDS, buyButton, loadProducts, picture, price, promoLink, promoReach } from './shop.js';
+import { $, $$, api, closeButton, el, openDialog, still } from './ui.js';
+import { FIELDS, buyButton, card, loadProducts, picture, price, promoLink, promoReach } from './shop.js';
 
 const grid = $('.grid');
 const status = $('.shelf-status');
@@ -9,24 +9,21 @@ const params = new URLSearchParams(location.search);
 let products = [];
 let category = FIELDS[params.get('category')] ? params.get('category') : 'all';
 
-function card(p) {
-    const node = el('li', { class: `card field-${FIELDS[p.category]}` },
-        el('a', { class: 'card-main', href: `?item=${p.slug}`, onclick: e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openItem(p); } },
-            el('div', { class: 'card-field' }, picture(p), p.was && el('span', { class: 'off' }, `${Math.round(100 - p.price / p.was * 100)}% off`)),
-            el('h2', {}, p.name), p.size && el('p', { class: 'size' }, p.size)),
-        el('div', { class: 'card-buy' }, price(p), buyButton(p, 'Add')),
-        p.stock > 0 && p.stock <= 5 && el('p', { class: 'few' }, `Only ${p.stock} left`));
-    node.style.viewTransitionName = `card-${p.slug}`;
-    return node;
-}
-
 function draw({ animate = true } = {}) {
     const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const found = products.filter(p => (category === 'all' || p.category === category)
         && words.every(w => `${p.name} ${p.description} ${p.size}`.toLowerCase().includes(w)));
     const update = () => {
         $$('.chips button').forEach(b => b.setAttribute('aria-pressed', b.value === category));
-        grid.replaceChildren(...found.map(card));
+        grid.replaceChildren(...found.filter(p => p.price !== null).map(p => {
+            const node = card(p, openItem);
+            node.style.viewTransitionName = `card-${p.slug}`;
+            return node;
+        }));
+        // Products without a price have no photo yet either, so they read better as a list
+        const ask = found.filter(p => p.price === null);
+        $('.ask').hidden = !ask.length;
+        $('.ask-list ul').replaceChildren(...ask.map(p => el('li', {}, el('h3', {}, p.name), buyButton(p))));
         status.replaceChildren(...found.length ? [] : ['Nothing matches that. ', el('button', { class: 'text-link', type: 'button', onclick: () => { search.value = ''; category = 'all'; draw(); } }, 'Show everything')]);
     };
     // Cards slide to their new places where the browser supports it
@@ -36,10 +33,10 @@ function draw({ animate = true } = {}) {
 function openItem(p) {
     detail.className = `detail field-${FIELDS[p.category]}`;
     detail.replaceChildren(
-        el('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => detail.close() }, '×'),
+        closeButton(detail),
         el('div', { class: 'detail-field' }, picture(p)),
         el('div', { class: 'detail-copy' },
-            el('h2', {}, p.name), p.size && el('p', { class: 'size' }, p.size),
+            el('h2', {}, p.name), p.size && el('p', { class: 'meta' }, p.size),
             el('p', {}, p.description), price(p),
             p.stock > 0 && p.stock <= 5 && el('p', { class: 'few' }, `Only ${p.stock} left`),
             buyButton(p)));

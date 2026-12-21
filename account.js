@@ -13,9 +13,10 @@ async function inside(user) {
     const security = el('details', {}, el('summary', {}, 'Change password'), passwordForm({
         done: () => { security.open = false; changed.textContent = 'Your password is changed. Other devices are signed out.'; },
     }));
+    room.className = 'room';
     room.replaceChildren(
         el('h1', {}, `Hello, ${user.name.split(' ')[0]}`),
-        el('section', {},
+        el('div', { class: 'room-columns' }, el('section', {},
             el('h2', {}, 'Your orders'),
             orders.length
                 ? el('ul', { class: 'my-orders' }, orders.map(o => el('li', {},
@@ -27,13 +28,14 @@ async function inside(user) {
             el('h2', {}, 'Your details'),
             el('p', {}, `${user.name}, ${user.login}`),
             security, changed,
-            el('button', { class: 'btn btn-line', type: 'button', onclick: async () => { await api('session', { method: 'DELETE' }).catch(() => {}); location.reload(); } }, 'Sign out')));
+            el('button', { class: 'btn btn-small btn-line', type: 'button', onclick: async () => { await api('session', { method: 'DELETE' }).catch(() => {}); location.reload(); } }, 'Sign out'))));
 }
 
 async function start() {
     let user;
     try { user = await currentUser(); } catch (err) { return problem(err); }
     if (user && !user.mustChange) return inside(user);
+    room.className = 'room is-gate';
     room.replaceChildren(el('h1', {}, 'Your Corner'), signInPanel(inside, { intro: 'Sign in to order and to see how your orders are doing.' }));
 }
 start();
