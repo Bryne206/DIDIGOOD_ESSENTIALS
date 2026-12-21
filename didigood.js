@@ -116,8 +116,8 @@
     $$('[data-order]').forEach(a => a.addEventListener('click', () => {
         const { order, price } = a.dataset;
         note.textContent = price
-            ? `You picked ${order}, ${price}. Write the product and how many you want in the form, and we’ll get back to you.`
-            : `You’re asking about ${order}. Write the product and how much you need in the form, and we’ll reply with sizes and prices.`;
+            ? `You picked ${order}, ${price}. Under “Special instructions”, write the product, how many you want, and a phone number we can reach you on.`
+            : `You’re asking about ${order}. Under “Special instructions”, write the product and a phone number, and we’ll reply with sizes and prices.`;
     }));
 
     /* Founder photo is wiped in once, when it scrolls into view */

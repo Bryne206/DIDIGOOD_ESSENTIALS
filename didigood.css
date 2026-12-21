@@ -160,11 +160,11 @@ a { color: inherit; }
     background: #eef9f4;
     isolation: isolate;
 }
-.row::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cloth); clip-path: polygon(0 0, 0 0, -60px 100%, 0 100%); transition: clip-path .6s var(--wipe); }
+.row::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cloth); clip-path: polygon(-1px 0, -1px 0, -60px 100%, -60px 100%); transition: clip-path .6s var(--wipe); }
 .row-mint { --cloth: var(--mint); }
 .row-blue { --cloth: var(--blue); }
 .row-yellow { --cloth: var(--yellow); }
-.row:hover::before, .row:focus-within::before { clip-path: polygon(0 0, calc(100% + 60px) 0, 100% 100%, 0 100%); }
+.row:hover::before, .row:focus-within::before { clip-path: polygon(-1px 0, calc(100% + 60px) 0, 100% 100%, -60px 100%); }
 .row img { height: clamp(170px, 19vw, 260px); width: auto; margin: 20px auto; }
 .row-text p { margin-top: 10px; max-width: 34em; }
 .row h3 { font-size: clamp(1.6rem, 2.8vw, 2.5rem); }
