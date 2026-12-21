@@ -67,7 +67,7 @@ function drawFrame() {
     app.className = 'frame';
     app.replaceChildren(
         el('aside', { class: 'side' },
-            el('a', { href: 'index.html', 'aria-label': 'Open the shop' }, logo(true)),
+            el('a', { href: 'index.html', 'aria-label': 'Open the shop' }, logo()),
             el('nav', { 'aria-label': 'Dashboard' }, Object.entries(VIEWS).filter(([, v]) => !v.admin || me.role === 'admin').map(([key, v]) =>
                 el('button', { type: 'button', 'data-view': key, onclick: () => go(key) }, v.name, el('span', { class: 'count' })))),
             el('p', { class: 'who' }, me.name, el('button', { class: 'text-link', type: 'button', onclick: leave }, 'Sign out'))),
@@ -230,7 +230,7 @@ function drawOrders() {
 function stockTable(products) {
     const change = (p, by) => save(`products?id=${p.id}`, { method: 'PATCH', body: { adjust: by } });
     return el('ul', { class: 'stock' }, products.map(p => el('li', { class: p.active ? '' : 'is-hidden' },
-        el('div', { class: 'thumb' }, el('img', { src: p.image || 'assets/images/mark.svg', alt: '' })),
+        el('div', { class: 'thumb' }, el('img', { src: p.image || 'assets/images/drop.webp', alt: '' })),
         el('div', { class: 'stock-name' }, el('h3', {}, p.name),
             el('p', {}, [CATEGORIES[p.category], p.size].filter(Boolean).join(', ')),
             el('p', { class: 'flags' },
@@ -281,7 +281,7 @@ function readCount(value) {
 }
 
 function editProduct(p) {
-    const preview = el('img', { class: 'preview', src: p?.image || 'assets/images/mark.svg', alt: '' });
+    const preview = el('img', { class: 'preview', src: p?.image || 'assets/images/drop.webp', alt: '' });
     const editor = form({
         action: p ? 'Save product' : 'Add product',
         children: [

@@ -21,7 +21,7 @@ export const price = p => el('p', { class: 'price' },
 
 export const picture = p => p.image
     ? el('img', { src: p.image, alt: '', loading: 'lazy' })
-    : el('img', { class: 'no-photo', src: 'assets/images/mark.svg', alt: '' });
+    : el('img', { class: 'no-photo', src: 'assets/images/drop.webp', alt: '' });
 
 /** The right button for a product: add it, ask about it, or sold out. */
 export function buyButton(p, label = 'Add to basket') {
@@ -90,7 +90,7 @@ async function showItems(notice) {
 
     if (!lines.length) {
         return show('Your basket',
-            el('div', { class: 'empty' }, el('img', { src: 'assets/images/mark.svg', alt: '', width: 72, height: 72 }),
+            el('div', { class: 'empty' }, el('img', { src: 'assets/images/drop.webp', alt: '', width: 48, height: 72 }),
                 el('p', {}, 'Nothing in here yet.'),
                 el('a', { class: 'btn', href: 'products.html', onclick: () => drawer.close() }, 'Browse the shelf')));
     }
