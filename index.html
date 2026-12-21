@@ -7,12 +7,30 @@
     <meta name="description" content="Order hand sanitizer, bleach, toilet cleaner, laundry soap and cleaning tools online from Didi Good Essentials.">
     <meta name="theme-color" content="#a8e6cf">
     <link rel="icon" href="assets/images/icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
+    <link rel="manifest" href="app.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="Didi Good">
     <link rel="preload" href="assets/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script>document.documentElement.classList.add('js')</script>
+    <script>
+        // The installed app starts at /?app, which plays the opening once. A refresh doesn't replay it, and browser tabs never play it.
+        if (new URLSearchParams(location.search).has('app')) {
+            if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.documentElement.classList.add('launching');
+            history.replaceState(null, '', location.pathname);
+        }
+    </script>
     <link rel="stylesheet" href="didigood.css">
     <script src="didigood.js" type="module"></script>
 </head>
 <body>
+    <!-- Opening of the installed app, run by launch.js -->
+    <div class="launch" role="status" aria-label="Opening Didi Good Essentials">
+        <div class="launch-logo">
+            <img class="launch-words" src="assets/images/logo.webp" alt="" width="720" height="608">
+            <img class="launch-drop" src="assets/images/drop.webp" alt="" width="206" height="309">
+        </div>
+    </div>
+
     <a class="skip" href="#main">Skip to content</a>
 
     <!-- Navbar -->

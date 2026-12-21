@@ -1,5 +1,6 @@
 /* Basket, sign-in, checkout, menu and footer: everything the shop pages share */
 import { $, $$, api, closeButton, el, field, form, logo, money, openDialog, passwordForm, still } from './ui.js';
+import './app.js';
 
 /* Products */
 
