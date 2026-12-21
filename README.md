@@ -12,6 +12,8 @@ Plain HTML, CSS and JavaScript with no build step. A small API (Vercel functions
 - An account, by phone number and password, is needed to check out. "Your Corner" lists past orders
 - No online payment: the team calls to agree delivery and payment
 
+- Installs as an app from "Get the app" (footer and phone menu). The app opens with its own loading animation, which browser tabs never show
+
 **For the team**
 - Press the footer logo five times to reach the sign-in page
 - Orders, products and stock, messages and promos. Admins also add, disable and reset staff and customers
@@ -26,6 +28,9 @@ didigood.css                              styles for every page
 didigood.js, products.js, account.js      one script per shop page
 shop.js                                   basket, sign-in, checkout, menu, footer
 ui.js                                     helpers shared by the shop and the dashboard
+app.js                                    installing the app, offline notice
+launch.js, suds.js                        the app's opening, and the suds it shares with the hero
+app.webmanifest, sw.js                    app name and icons, offline copy of the pages
 api/                                      one file per address, such as /api/orders
 lib/                                      database, sessions, passwords, input checks
 db/schema.sql, db/seed.sql                tables and starting products
@@ -48,6 +53,12 @@ npm install
 DATABASE_URL="..." npm run dev                                                # http://localhost:3000
 DATABASE_URL=postgres://postgres@127.0.0.1:5432/didigood_test npm test        # erases that database
 ```
+
+## The app
+
+- `sw.js` keeps the pages and a few pictures for use offline. It never keeps anything from `/api/` or the dashboard.
+- Pages and scripts come from the network first, so a deploy shows at once. When a page file is added or removed, update `SHELL` in `sw.js`.
+- The opening plays only when the installed app starts, at `/?app`.
 
 ## Photo credits
 

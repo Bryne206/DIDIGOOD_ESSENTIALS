@@ -133,6 +133,28 @@ a { color: inherit; }
 .js .foam.is-done { display: none; }
 @keyframes foam-failsafe { to { opacity: 0; } }
 
+/* Opening of the installed app: the drop settles into the logo, suds rise as the shop loads,
+   then launch.js wipes them off to show the home page */
+.launch { display: none; }
+.launching .launch { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; overflow: hidden; background: var(--white); animation: launch-failsafe .3s 7s forwards; }
+.launching .launch.is-running { animation: none; }
+.launching .launch.is-wiping { background: none; }
+.launch.is-wiping .launch-logo { display: none; }
+.launch-logo { position: relative; width: min(300px, 62vw); }
+.launch-words { width: 100%; animation: launch-words .6s .45s var(--wipe) both; }
+.launch-drop { position: absolute; left: 39.2%; top: .2%; width: 15.4%; animation: launch-drop .65s .1s both; }
+.launch canvas { position: absolute; left: 0; bottom: 0; width: 100%; }
+.launch .suds { transform: translateY(100%); will-change: transform; }
+/* The logo picture has the drop in its top 30%, which stays covered until the moving drop lands on it */
+@keyframes launch-words { from { clip-path: polygon(-2% 30%, -2% 30%, -22% 100%, -22% 100%); } to { clip-path: polygon(0 30%, 120% 30%, 100% 100%, 0 100%); } }
+@keyframes launch-drop {
+    from { transform: translate(20%, 133%) scale(3.2); animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+    62% { transform: translateY(-34%) scale(1, 1.08); animation-timing-function: ease-in; }
+    82% { transform: translateY(5%) scale(1.14, .9); animation-timing-function: ease-out; }
+    to { transform: none; }
+}
+@keyframes launch-failsafe { to { opacity: 0; visibility: hidden; } }
+
 /* Sections */
 .section { padding: var(--gap) var(--edge) 0; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-bottom: clamp(24px, 3vw, 36px); }
@@ -308,6 +330,18 @@ footer nav a:hover { color: var(--white); text-decoration: underline; text-under
 footer :focus-visible { outline-color: var(--mint); }
 .footer-end { margin-top: 48px; padding-top: 24px; font-size: .9375rem; color: #cfe6da; border-top: 1px solid rgb(255 255 255 / .18); }
 
+/* Installing the app, and working without a connection */
+.get-app { width: fit-content; padding: 5px 0; font: inherit; color: #cfe6da; text-align: left; background: none; border: 0; cursor: pointer; }
+.get-app:hover { color: var(--white); text-decoration: underline; text-underline-offset: 4px; }
+.nav .get-app { display: none; }
+.steps { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 28px; border-radius: var(--round); }
+.steps > .round { position: absolute; right: 12px; top: 12px; }
+.steps img { width: 72px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 16px; }
+.steps h2 { font-size: 1.5rem; }
+.steps ol { display: grid; gap: 10px; margin: 16px 0 0; padding-left: 1.3em; }
+.connection { position: fixed; left: 50%; bottom: 16px; z-index: 25; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; color: var(--deep); background: var(--yellow); border-radius: var(--round); transform: translateX(-50%); }
+.connection:empty { display: none; }
+
 /* Tablet and phone */
 @media (max-width: 900px) {
     :root { --nav-h: 72px; }
@@ -317,6 +351,7 @@ footer :focus-visible { outline-color: var(--mint); }
     .js .nav nav { position: absolute; inset: 100% 0 auto; display: none; flex-direction: column; align-items: stretch; gap: 0; padding: 8px var(--edge) 24px; background: var(--white); border-bottom: 1px solid var(--line); }
     .js .nav nav.is-open { display: flex; }
     .js .nav nav a { padding: 14px 0; font-size: 1.1875rem; background: none; border-bottom: 1px solid var(--line); }
+    .nav .get-app { display: block; width: 100%; padding: 14px 0; font-size: 1.1875rem; font-weight: 500; color: inherit; }
 
     .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(240px, 1fr) auto; height: auto; min-height: calc(100svh - var(--nav-h)); max-height: none; padding-top: 32px; }
     .hero h1 { font-size: clamp(2.6rem, 11.5vw, 4.5rem); }
