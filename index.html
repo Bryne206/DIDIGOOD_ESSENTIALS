@@ -7,7 +7,7 @@
     <meta name="description" content="Order hand sanitizer, bleach, toilet cleaner, laundry soap and cleaning tools online from Didi Good Essentials.">
     <meta name="theme-color" content="#a8e6cf">
     <link rel="icon" href="assets/images/icon.png" type="image/png">
-    <link rel="preload" href="assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script>document.documentElement.classList.add('js')</script>
     <link rel="stylesheet" href="didigood.css">
     <script src="didigood.js" type="module"></script>
@@ -23,17 +23,18 @@
             <a href="products.html">Shop</a>
             <a href="#about">Our Standard</a>
             <a href="#hello">Say Hello</a>
-            <a href="account.html">Account</a>
         </nav>
-        <button class="btn btn-small basket-button" type="button">Basket <span class="basket-count"></span></button>
-        <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+        <div class="nav-tools">
+            <a class="round" href="account.html" aria-label="Your account"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg></a>
+            <button class="btn btn-small basket-button" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5h17l-1.7 9a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM8 9.5l2.5-6M16 9.5l-2.5-6"/></svg> Basket <span class="basket-count"></span></button>
+            <button class="round menu-button" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        </div>
     </header>
 
     <main id="main">
         <!-- Hero: pick a bottle and the background is wiped to its colour -->
         <section class="hero" id="hero" data-current="0">
             <div class="hero-field" aria-hidden="true"></div>
-            <div class="hero-floor" aria-hidden="true"></div>
 
             <div class="lineup" role="group" aria-label="Choose a product">
                 <button class="bottle" type="button" data-slot="0" aria-pressed="true" aria-label="Hand sanitizer">
@@ -52,80 +53,82 @@
             <div class="hero-copy">
                 <h1>Stains out, freshness in.</h1>
                 <p class="lede">Didi Good Essentials makes soaps, bleach and disinfectants that lift stubborn stains, kill germs and leave a fragrance that lasts.</p>
-            </div>
-            <div class="picks" aria-live="polite">
-                <div class="pick is-on">
-                    <h2>Hand Sanitizer</h2>
-                    <p class="price">GH₵ 24.99</p>
-                    <a class="btn" href="products.html?item=hand-sanitizer" data-add="hand-sanitizer">Order hand sanitizer</a>
-                </div>
-                <div class="pick">
-                    <h2>Concentrated Bleach</h2>
-                    <p class="price">GH₵ 34.99</p>
-                    <a class="btn" href="products.html?item=concentrated-bleach" data-add="concentrated-bleach">Order bleach</a>
-                </div>
-                <div class="pick">
-                    <h2>Toilet Cleaner</h2>
-                    <p class="price">GH₵ 14.99</p>
-                    <a class="btn" href="products.html?item=toilet-cleaner" data-add="toilet-cleaner">Order toilet cleaner</a>
+                <div class="hero-links">
+                    <a class="btn" href="products.html">Shop the shelf</a>
+                    <a class="btn btn-line" href="#hello">Ask a question</a>
                 </div>
             </div>
+            <div class="hero-bar">
+                <div class="picks" aria-live="polite">
+                    <div class="pick is-on">
+                        <div>
+                            <h2>Hand Sanitizer</h2>
+                            <p class="pick-text">For clean hands when soap and water aren’t close by.</p>
+                        </div>
+                        <p class="price" data-price="hand-sanitizer">GH₵ 24.99</p>
+                        <a class="btn btn-light btn-small" href="products.html?item=hand-sanitizer" data-add="hand-sanitizer" aria-label="Add hand sanitizer to basket">Add to basket</a>
+                    </div>
+                    <div class="pick">
+                        <div>
+                            <h2>Concentrated Bleach</h2>
+                            <p class="pick-text">Liquid bleach that disinfects and whitens.</p>
+                        </div>
+                        <p class="price" data-price="concentrated-bleach">GH₵ 34.99</p>
+                        <a class="btn btn-light btn-small" href="products.html?item=concentrated-bleach" data-add="concentrated-bleach" aria-label="Add concentrated bleach to basket">Add to basket</a>
+                    </div>
+                    <div class="pick">
+                        <div>
+                            <h2>Toilet Cleaner</h2>
+                            <p class="pick-text">Disinfects and freshens, right under the rim.</p>
+                        </div>
+                        <p class="price" data-price="toilet-cleaner">GH₵ 14.99</p>
+                        <a class="btn btn-light btn-small" href="products.html?item=toilet-cleaner" data-add="toilet-cleaner" aria-label="Add toilet cleaner to basket">Add to basket</a>
+                    </div>
+                </div>
+                <div class="arrows">
+                    <button class="round" type="button" data-turn="-1" aria-label="Previous product"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
+                    <button class="round" type="button" data-turn="1" aria-label="Next product"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="categories">
+            <div class="section-head"><h2>What are you cleaning?</h2></div>
+            <ul class="tiles">
+                <li><a class="tile field-blue" href="products.html?category=cleaners">
+                    <h3>Cleaners</h3>
+                    <p>Toilets, glass and floors</p>
+                    <img src="assets/images/concentrated-bleach.webp" alt="" loading="lazy">
+                    <img src="assets/images/glass-cleaner.webp" alt="" loading="lazy">
+                </a></li>
+                <li><a class="tile field-mint" href="products.html?category=soaps">
+                    <h3>Soaps and laundry</h3>
+                    <p>Hands and clothes</p>
+                    <img src="assets/images/laundry-detergent.webp" alt="" loading="lazy">
+                    <img src="assets/images/hand-soap.webp" alt="" loading="lazy">
+                </a></li>
+                <li><a class="tile field-yellow" href="products.html?category=tools">
+                    <h3>Tools</h3>
+                    <p>Gloves, brushes and sponges</p>
+                    <img src="assets/images/rubber-gloves.webp" alt="" loading="lazy">
+                    <img src="assets/images/dish-brush.webp" alt="" loading="lazy">
+                </a></li>
+            </ul>
         </section>
 
         <!-- Promos: filled in from the dashboard, hidden when none are running -->
-        <section class="promos" id="promos" hidden>
-            <h2>Suds &amp; Savings</h2>
+        <section class="section promos" id="promos" hidden>
+            <div class="section-head"><h2>Suds &amp; Savings</h2></div>
             <ul class="promo-list"></ul>
         </section>
 
-        <!-- Products -->
-        <section class="products" id="products">
+        <!-- Favourites: the first eight products with a price -->
+        <section class="section" id="favourites">
             <div class="section-head">
                 <h2>Shelf Favourites</h2>
-                <a class="btn btn-line" href="products.html">See the whole shelf</a>
+                <a class="btn btn-small btn-line" href="products.html">See everything</a>
             </div>
-            <ul class="range">
-                <li class="row row-mint">
-                    <img src="assets/images/hand-sanitizer.webp" alt="Green bottle of Didi Good hand sanitizer" width="408" height="754" loading="lazy">
-                    <div class="row-text">
-                        <h3>Hand Sanitizer</h3>
-                        <p>For clean hands when soap and water aren’t close by.</p>
-                    </div>
-                    <p class="price">GH₵ 24.99</p>
-                    <a class="btn" href="products.html?item=hand-sanitizer" data-add="hand-sanitizer" aria-label="Order hand sanitizer">Order</a>
-                </li>
-                <li class="row row-blue">
-                    <img src="assets/images/concentrated-bleach.webp" alt="White jug of Didi Good concentrated bleach with a blue cap" width="338" height="764" loading="lazy">
-                    <div class="row-text">
-                        <h3>Concentrated Bleach</h3>
-                        <p>Liquid bleach that disinfects and whitens. Never mix it with toilet cleaner or any other product.</p>
-                    </div>
-                    <p class="price">GH₵ 34.99</p>
-                    <a class="btn" href="products.html?item=concentrated-bleach" data-add="concentrated-bleach" aria-label="Order concentrated bleach">Order</a>
-                </li>
-                <li class="row row-yellow">
-                    <img src="assets/images/toilet-cleaner.webp" alt="Angled bottle of Didi Good toilet cleaner with a green cap" width="305" height="691" loading="lazy">
-                    <div class="row-text">
-                        <h3>Toilet Cleaner</h3>
-                        <p>Disinfects and freshens the bowl. The angled neck reaches under the rim.</p>
-                    </div>
-                    <p class="price">GH₵ 14.99</p>
-                    <a class="btn" href="products.html?item=toilet-cleaner" data-add="toilet-cleaner" aria-label="Order toilet cleaner">Order</a>
-                </li>
-            </ul>
-
-            <div class="more">
-                <div>
-                    <h3>We also make</h3>
-                    <p>Ask us for sizes and prices.</p>
-                </div>
-                <ul>
-                    <li><a href="products.html?item=liquid-soap">Liquid soap</a></li>
-                    <li><a href="products.html?item=izal-disinfectant">Izal disinfectant</a></li>
-                    <li><a href="products.html?item=disinfectant-cleaner">Disinfectant cleaner</a></li>
-                    <li><a href="products.html?item=floor-cleaner">Floor cleaner</a></li>
-                </ul>
-            </div>
+            <ul class="grid"></ul>
         </section>
 
         <!-- About -->
