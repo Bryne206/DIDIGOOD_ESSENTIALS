@@ -8,11 +8,12 @@
 .gate { display: grid; place-items: center; min-height: 100dvh; padding: 24px; background: var(--mint); }
 .gate .panel { width: min(460px, 100%); }
 .gate h1 { margin-bottom: 20px; font-size: 2.2rem; }
-.gate .form-logo { height: 68px; }
+.gate .form-logo { height: 120px; }
 
 .frame { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100dvh; }
 .side { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; height: 100dvh; padding: 24px 16px; overflow-y: auto; background: var(--deep); color: var(--white); }
-.side .form-logo { height: 54px; margin: 0 8px 28px; }
+.side > a { display: grid; place-items: center; margin: 0 0 24px; padding: 12px; background: var(--white); border-radius: 6px; }
+.side .form-logo { height: 96px; margin: 0; }
 .side nav { display: grid; gap: 4px; }
 .side nav button { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; font: 600 1.0625rem var(--body); color: inherit; text-align: left; background: none; border: 0; border-radius: 10px; cursor: pointer; }
 .side nav button:hover { background: rgb(255 255 255 / .1); }
@@ -72,7 +73,8 @@
 @media (max-width: 860px) {
     .frame { grid-template-columns: minmax(0, 1fr); align-content: start; }
     .side { position: sticky; z-index: 5; height: auto; padding: 12px 16px; overflow: visible; display: grid; grid-template-columns: auto 1fr; align-items: center; }
-    .side .form-logo { height: 40px; margin: 0; }
+    .side > a { margin: 0; padding: 5px 10px; justify-self: start; }
+    .side .form-logo { height: 52px; }
     .side nav { grid-column: 1 / -1; grid-row: 2; display: flex; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px; }
     .side nav button { flex: none; gap: 8px; padding: 9px 14px; }
     .who { margin: 0; padding: 0; justify-content: end; }

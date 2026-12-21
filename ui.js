@@ -32,7 +32,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     return data;
 }
 
-export const logo = (light = false) => el('img', { class: 'form-logo', src: `assets/images/logo${light ? '-light' : ''}.svg`, alt: 'Didi Good Essentials', width: 214, height: 64 });
+export const logo = () => el('img', { class: 'form-logo', src: 'assets/images/logo.webp', alt: 'Didi Good’s Essentials', width: 720, height: 608 });
 
 export function field(label, props = {}, hint) {
     const { rows, options, ...rest } = props;
