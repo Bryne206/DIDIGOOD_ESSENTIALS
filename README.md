@@ -1,78 +1,56 @@
-# Didi Good Essentials Website
+# Didi Good Essentials
 
-A responsive static website for **Didi Good Essentials**, a household cleaning products brand specializing in liquid soaps, disinfectants, bleach, toilet cleaners, and floor cleaning solutions.
+The online shop for **Didi Good Essentials**, a household cleaning brand in Ghana, with a dashboard to run it.
 
-The website is built with **HTML, CSS and a little plain JavaScript** and integrates **Google Forms** for customer inquiries, allowing visitors to contact the brand without requiring a backend or server-side code.
+Plain HTML, CSS and JavaScript with no build step. A small API (Vercel functions) talks to a Neon Postgres database.
 
----
+## What it does
 
-## 🌟 About Didi Good Essentials
+**For customers**
+- Home page with promos ("Suds & Savings"), favourites and a message form ("Say Hello")
+- Product page ("The Fresh Shelf") with search, categories and a basket
+- An account, by phone number and password, is needed to check out. "Your Corner" lists past orders
+- No online payment: the team calls to agree delivery and payment
 
-**Didi Good Essentials** is a proudly owned brand dedicated to producing reliable, high-quality household cleaning solutions. Our products are carefully formulated with effective ingredients to remove stubborn stains, kill germs, and leave a fresh, long-lasting fragrance.
+**For the team**
+- Press the footer logo five times to reach the sign-in page
+- Orders, stock, messages and promos. Admins also add, disable and reset staff and customers
+- Every request is checked on the server. The hidden door is only there to keep the page out of sight
 
-At Didi Good Essentials, cleanliness isn’t just a routine — it’s a standard.
-
----
-
-## ✨ Website Features
-
-- Clean, modern, and responsive design
-- Hero section introducing the brand
-- Product showcase with pricing
-- About section highlighting brand values
-- Embedded Google Form for customer contact
-- Fully static (HTML, CSS and plain JavaScript, no build step)
-- No backend or database required
-- Easy deployment on GitHub Pages or any static host
-
----
-
-## 🧼 Products Highlighted
-
-- Liquid soaps
-- Hand sanitizers
-- Concentrated bleach
-- Toilet cleaners
-- Floor and disinfectant cleaning solutions
-
-Each product is presented with an image, description, and price for easy browsing.
-
----
-
-## 📬 Contact & Inquiries
-
-The contact section uses **Google Forms**, embedded directly into the website using an `<iframe>`.
-
-### How it works:
-- Users submit messages via the form
-- Submissions are sent as email notifications
-- Responses are automatically stored in Google Sheets
-- No backend configuration is required
-
-### Notes:
-- Google Forms does not support automatic redirects after submission
-- A custom confirmation message is used instead
-
----
-
-## 📂 Project Structure
+## Files
 
 ```
-├── index.html          the whole page
-├── didigood.css        styles
-├── didigood.js         suds animation, product picker, menu
-├── didigood.html       redirect for links to the old address
-└── assets/
-    ├── fonts/          Gabarito and Hanken Grotesk (open licence)
-    ├── images/         web-sized images used on the page
-    └── originals/      full-size source images, not loaded by the page
+index.html, products.html, account.html   shop pages
+admin.html, admin.js, admin.css           dashboard
+didigood.css                              styles for every page
+didigood.js, products.js, account.js      one script per shop page
+shop.js                                   basket, sign-in, checkout, menu, footer
+ui.js                                     helpers shared by the shop and the dashboard
+api/                                      one file per address, such as /api/orders
+lib/                                      database, sessions, passwords, input checks
+db/schema.sql, db/seed.sql                tables and starting products
+scripts/                                  local server, tests, admin recovery
 ```
 
-## 🚀 Getting Started
+## Set up
 
-1. Clone the repository:
+1. Run `db/schema.sql`, then `db/seed.sql`, on an empty Postgres database.
+2. In Vercel, add `DATABASE_URL` with the **pooled** connection string from Neon, then redeploy.
+3. Create the first admin. This also recovers an admin who forgot their password:
    ```bash
-   git clone https://github.com/your-username/didi-good-essentials.git
+   DATABASE_URL="..." node scripts/create-admin.js felix "Felix"
+   ```
 
-   
----
+## Work on it locally
+
+```bash
+npm install
+DATABASE_URL="..." npm run dev                                                # http://localhost:3000
+DATABASE_URL=postgres://postgres@127.0.0.1:5432/didigood_test npm test        # erases that database
+```
+
+## Photo credits
+
+Glass cleaner, laundry detergent, hand soap, gloves, sponges, dish brush, spray bottle and broom photos are from
+[Unsplash](https://unsplash.com/license), with backgrounds removed. The detergent bottle was tinted. They are stand-ins until
+there are photos of the real products.

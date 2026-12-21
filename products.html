@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shop | Didi Good Essentials</title>
+    <meta name="description" content="Cleaners, soaps, laundry and cleaning tools from Didi Good Essentials, with prices in Ghana cedis.">
+    <meta name="theme-color" content="#a8e6cf">
+    <link rel="icon" href="assets/images/mark.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <script>document.documentElement.classList.add('js')</script>
+    <link rel="stylesheet" href="didigood.css">
+    <script src="products.js" type="module"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+        <a class="logo" href="index.html"><img src="assets/images/logo.svg" alt="Didi Good Essentials" width="214" height="64"></a>
+        <nav id="menu" aria-label="Main">
+            <a href="index.html#hero">Home</a>
+            <a href="products.html" aria-current="page">Shop</a>
+            <a href="index.html#about">Our Standard</a>
+            <a href="index.html#hello">Say Hello</a>
+            <a href="account.html">Account</a>
+        </nav>
+        <button class="btn btn-small basket-button" type="button">Basket <span class="basket-count"></span></button>
+        <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    </header>
+
+    <main id="main" class="shelf">
+        <p class="strip" hidden></p>
+        <div class="shelf-head">
+            <h1>The Fresh Shelf</h1>
+            <div class="shelf-tools">
+                <div class="chips" role="group" aria-label="Category">
+                    <button type="button" value="all" aria-pressed="true">Everything</button>
+                    <button type="button" value="cleaners" aria-pressed="false">Cleaners</button>
+                    <button type="button" value="soaps" aria-pressed="false">Soaps and laundry</button>
+                    <button type="button" value="tools" aria-pressed="false">Tools</button>
+                </div>
+                <label class="search">
+                    <span class="hidden">Search products</span>
+                    <input id="search" type="search" placeholder="Search products">
+                </label>
+            </div>
+        </div>
+        <p class="shelf-status" role="status">Loading the shelf…</p>
+        <ul class="grid"></ul>
+        <dialog id="detail" aria-label="Product"></dialog>
+        <noscript><p class="shelf-status">Turn on JavaScript to see products and order.</p></noscript>
+    </main>
+
+    <footer>
+        <div class="footer-top">
+            <div class="footer-brand">
+                <button class="footer-logo" type="button" aria-label="Didi Good Essentials"><img src="assets/images/logo-light.svg" alt="" width="214" height="64"></button>
+                <p>Stains out, freshness in.</p>
+            </div>
+            <nav aria-label="Shop">
+                <h2>The Shelf</h2>
+                <a href="products.html">Everything</a>
+                <a href="products.html?category=cleaners">Cleaners</a>
+                <a href="products.html?category=soaps">Soaps and laundry</a>
+                <a href="products.html?category=tools">Tools</a>
+            </nav>
+            <nav aria-label="Didi Good">
+                <h2>Didi Good</h2>
+                <a href="index.html#about">Our Standard</a>
+                <a href="index.html#hello">Say Hello</a>
+            </nav>
+            <nav aria-label="Account">
+                <h2>Your Corner</h2>
+                <a href="account.html">Sign in</a>
+                <a href="account.html">Your orders</a>
+            </nav>
+        </div>
+        <p class="footer-end">© 2026 Didi Good Essentials. All rights reserved.</p>
+    </footer>
+</body>
+</html>

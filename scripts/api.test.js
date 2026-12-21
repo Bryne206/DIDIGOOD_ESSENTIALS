@@ -1,0 +1,170 @@
+// Needs a Postgres on this computer whose database may be wiped:
+//   DATABASE_URL=postgres://postgres@127.0.0.1:5432/didigood_test npm test
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { after, before, test } from 'node:test';
+
+const url = new URL(process.env.DATABASE_URL ?? 'postgres://missing');
+if (!['localhost', '127.0.0.1'].includes(url.hostname) || !url.pathname.endsWith('_test')) {
+    throw new Error('Tests erase the database, so DATABASE_URL must be local and its name must end in _test.');
+}
+const { query, hashPassword } = await import('../lib/server.js');
+const { server } = await import('./dev.js');
+let base;
+
+/** A browser of its own: keeps its cookie between calls. */
+function visitor() {
+    let cookie = '';
+    return async (method, path, body) => {
+        const res = await fetch(`${base}/api/${path}`, { method, headers: { cookie, ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+        const set = res.headers.get('set-cookie');
+        if (set) cookie = set.split(';')[0];
+        return { status: res.status, data: await res.json(), headers: res.headers };
+    };
+}
+const order = (total, items, extra = {}) => ({ requestId: crypto.randomUUID(), phone: '0241234567', address: 'Osu, Accra', total, items, ...extra });
+const today = new Date().toISOString().slice(0, 10);
+const stockOf = async slug => (await query('select stock from products where slug = $1', [slug]))[0].stock;
+const idOf = async slug => (await query('select id from products where slug = $1', [slug]))[0].id;
+
+const admin = visitor(), ama = visitor(), kofi = visitor(), stranger = visitor();
+
+before(async () => {
+    await query('drop schema public cascade');
+    await query('create schema public');
+    for (const file of ['schema', 'seed']) await query(await readFile(new URL(`../db/${file}.sql`, import.meta.url), 'utf8'));
+    await query(`insert into users (role, login, name, password, must_change) values ('admin', 'felix', 'Felix', $1, true)`, [await hashPassword('temporary-1')]);
+    await new Promise(done => server.listen(0, done));
+    base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => { server.close(); setTimeout(() => process.exit(), 100); });
+
+test('a temporary password must be replaced before the dashboard opens', async () => {
+    assert.equal((await admin('POST', 'session', { login: 'Felix', password: 'wrong-one', team: true })).status, 401);
+    const signedIn = await admin('POST', 'session', { login: 'Felix', password: 'temporary-1', team: true });
+    assert.equal(signedIn.data.user.mustChange, true);
+    assert.match(signedIn.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
+    assert.equal((await admin('GET', 'orders')).status, 403);
+    assert.equal((await admin('PATCH', 'account', { current: 'temporary-1', password: 'short' })).status, 400);
+    assert.equal((await admin('PATCH', 'account', { current: 'temporary-1', password: 'my-own-password' })).status, 200);
+    assert.equal((await admin('GET', 'orders')).status, 200);
+});
+
+test('customers sign up, and one phone number has one account however it is written', async () => {
+    assert.equal((await kofi('POST', 'account', { name: 'Kofi', phone: '+233 24 123 4567', password: 'kofi-password' })).status, 200);
+    assert.equal((await stranger('POST', 'account', { name: 'Copy', phone: '024 123 4567', password: 'another-one' })).status, 409);
+    assert.equal((await visitor()('POST', 'session', { login: '024-123-4567', password: 'kofi-password' })).status, 200);
+    assert.equal((await visitor()('POST', 'session', { login: '0241234567', password: 'kofi-password', team: true })).status, 403);
+});
+
+test('ordering needs an account, and nobody but the team can use the dashboard', async () => {
+    assert.equal((await stranger('POST', 'orders', order(2499, [{ slug: 'hand-sanitizer', qty: 1 }]))).status, 401);
+    const doors = [['GET', 'orders'], ['PATCH', 'orders?id=1001', { status: 'new' }], ['GET', 'messages'], ['PATCH', 'messages?id=1', { status: 'new' }], ['DELETE', 'messages?id=1'],
+        ['GET', 'products?all=1'], ['POST', 'products', {}], ['PATCH', 'products?id=1', { price: 1 }], ['DELETE', 'products?id=1'], ['POST', 'image', {}],
+        ['GET', 'promos?all=1'], ['POST', 'promos', {}], ['PATCH', 'promos?id=1', {}], ['DELETE', 'promos?id=1'],
+        ['GET', 'people'], ['POST', 'people', {}], ['PATCH', 'people?id=1', { reset: true }]];
+    for (const [method, path, body] of doors) {
+        assert.equal((await stranger(method, path, body)).status, 401, `${method} ${path} signed out`);
+        assert.equal((await kofi(method, path, body)).status, 403, `${method} ${path} as a customer`);
+    }
+});
+
+test('an order charges the shop price, takes stock once, and gives it back when cancelled', async () => {
+    const id = await idOf('hand-sanitizer');
+    await admin('PATCH', `products?id=${id}`, { stock: 5 });
+    const basket = [{ slug: 'hand-sanitizer', qty: 2 }, { slug: 'dish-brush', qty: 1 }];
+    assert.equal((await kofi('POST', 'orders', order(1, basket))).status, 409);
+    const wanted = order(2 * 2499 + 2500, basket);
+    const first = await kofi('POST', 'orders', wanted);
+    assert.equal(first.status, 200);
+    assert.deepEqual((await kofi('POST', 'orders', wanted)).data, first.data);
+    assert.equal(await stockOf('hand-sanitizer'), 3);
+    assert.equal(await stockOf('dish-brush'), null);
+    assert.equal((await kofi('GET', 'account')).data.length, 1);
+
+    const change = status => admin('PATCH', `orders?id=${first.data.id}`, { status });
+    await change('cancelled'); await change('cancelled');
+    assert.equal(await stockOf('hand-sanitizer'), 5);
+    await change('new');
+    assert.equal(await stockOf('hand-sanitizer'), 3);
+    await change('cancelled');
+    await admin('PATCH', `products?id=${id}`, { stock: 1 });
+    assert.equal((await change('new')).status, 409);
+    assert.equal(await stockOf('hand-sanitizer'), 1);
+});
+
+test('ten people after three bottles: three get one', async () => {
+    await admin('PATCH', `products?id=${await idOf('toilet-cleaner')}`, { stock: 3 });
+    const results = await Promise.all(Array.from({ length: 10 }, () => kofi('POST', 'orders', order(1499, [{ slug: 'toilet-cleaner', qty: 1 }]))));
+    assert.equal(results.filter(r => r.status === 200).length, 3);
+    assert.equal(await stockOf('toilet-cleaner'), 0);
+});
+
+test('odd baskets are refused', async () => {
+    const tryIt = async items => (await kofi('POST', 'orders', order(100, items))).status;
+    assert.equal(await tryIt([]), 400);
+    assert.equal(await tryIt([{ slug: 'dish-brush', qty: -1 }]), 400);
+    assert.equal(await tryIt([{ slug: 'dish-brush', qty: 1.5 }]), 400);
+    assert.equal(await tryIt([{ slug: 'floor-cleaner', qty: 1 }]), 409);
+    assert.equal(await tryIt([{ slug: 'nothing-like-it', qty: 1 }]), 409);
+});
+
+test('promos change the price while they run, and the biggest one wins', async () => {
+    const promo = { title: 'Clean week', body: '', percent_off: 10, category: null, product_id: null, starts_on: today, ends_on: today, active: true };
+    const priceOf = async slug => (await stranger('GET', `products?t=${Math.random()}`)).data.find(p => p.slug === slug);
+    const { data: { id } } = await admin('POST', 'promos', promo);
+    await admin('POST', 'promos', { ...promo, title: 'Tools', percent_off: 25, category: 'tools' });
+    await admin('POST', 'promos', { ...promo, title: 'Later', percent_off: 80, starts_on: '2999-01-01', ends_on: null });
+    assert.equal((await priceOf('concentrated-bleach')).price, 3499 - 349);
+    assert.deepEqual([(await priceOf('dish-brush')).price, (await priceOf('dish-brush')).was], [1875, 2500]);
+    assert.equal((await stranger('GET', 'promos')).data.length, 2);
+    const bought = await kofi('POST', 'orders', order(1875, [{ slug: 'dish-brush', qty: 1 }]));
+    assert.equal(bought.data.total, 1875);
+    await admin('PATCH', `promos?id=${id}`, { ...promo, active: false });
+    assert.equal((await priceOf('concentrated-bleach')).was, null);
+    assert.equal((await admin('POST', 'promos', { ...promo, ends_on: '2001-01-01' })).status, 400);
+});
+
+test('staff can run the shop but not manage people, and disabling them is instant', async () => {
+    const { data: { password } } = await admin('POST', 'people', { name: 'Ama', login: 'Ama' });
+    assert.equal((await admin('POST', 'people', { name: 'Ama 2', login: 'ama' })).status, 409);
+    await ama('POST', 'session', { login: 'ama', password, team: true });
+    await ama('PATCH', 'account', { current: password, password: 'ama-password' });
+    assert.equal((await ama('GET', 'orders')).status, 200);
+    assert.equal((await ama('GET', 'people')).status, 403);
+    const people = (await admin('GET', 'people')).data;
+    assert.ok(!JSON.stringify(people).includes('password'));
+    const { id } = people.find(p => p.login === 'ama');
+
+    await admin('PATCH', `people?id=${id}`, { active: false });
+    assert.equal((await ama('GET', 'orders')).status, 401);
+    assert.equal((await ama('POST', 'session', { login: 'ama', password: 'ama-password', team: true })).status, 403);
+    await admin('PATCH', `people?id=${id}`, { active: true });
+    const reset = (await admin('PATCH', `people?id=${id}`, { reset: true })).data.password;
+    assert.equal((await ama('POST', 'session', { login: 'ama', password: 'ama-password', team: true })).status, 401);
+    assert.equal((await ama('POST', 'session', { login: 'ama', password: reset, team: true })).data.user.mustChange, true);
+
+    const [{ id: boss }] = await query(`select id from users where role = 'admin'`);
+    assert.equal((await admin('PATCH', `people?id=${boss}`, { active: false })).status, 404);
+});
+
+test('messages arrive, bots are ignored, and photos are checked', async () => {
+    assert.equal((await stranger('POST', 'messages', { name: 'Esi', phone: '0201112222', message: '<b>Hi</b>' })).status, 200);
+    await stranger('POST', 'messages', { name: 'Bot', phone: '0201112222', message: 'spam', hp_field: 'x' });
+    assert.deepEqual((await admin('GET', 'messages')).data.map(m => m.body), ['<b>Hi</b>']);
+    assert.equal((await admin('POST', 'image', { data: Buffer.from('<svg onload=alert(1)>').toString('base64') })).status, 400);
+    const photo = await readFile(new URL('../assets/images/dish-brush.webp', import.meta.url));
+    const { data } = await admin('POST', 'image', { data: photo.toString('base64') });
+    const res = await fetch(`${base}/${data.image}`);
+    assert.equal(res.headers.get('content-type'), 'image/webp');
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), photo);
+    assert.equal((await admin('POST', 'products', { name: 'Mop & Bucket', category: 'tools', price: 9000, image: data.image })).status, 200);
+    assert.equal((await admin('PATCH', 'products?id=1', { image: 'https://elsewhere.example/x.png' })).status, 400);
+});
+
+test('guessing passwords is slowed down', async () => {
+    let status;
+    for (let i = 0; i < 31; i++) ({ status } = await stranger('POST', 'session', { login: 'felix', password: `guess-${i}`, team: true }));
+    assert.equal(status, 429);
+});
