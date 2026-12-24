@@ -19,7 +19,6 @@ let timer;
 
 const VIEWS = {
     overview: { name: 'Overview', icon: 'grid', draw: drawOverview },
-    analytics: { name: 'Analytics', icon: 'chart', draw: drawAnalytics },
     orders: { name: 'Orders', icon: 'orders', draw: drawOrders, count: () => data.orders.filter(o => o.status === 'new').length },
     products: { name: 'Products', icon: 'products', draw: drawProducts },
     messages: { name: 'Messages', icon: 'messages', draw: drawMessages, count: () => data.messages.filter(m => m.status === 'new').length },
@@ -144,7 +143,7 @@ async function refresh({ quiet = false } = {}) {
         // The graphs still show the old time range, so the buttons go back to it
         if (load === loads && data.analytics && data.analytics.range !== range) {
             range = data.analytics.range;
-            if (view === 'analytics') draw();
+            if (view === 'overview') draw();
         }
     }
 }
@@ -223,8 +222,6 @@ function drawOverview() {
     const low = data.products.filter(isLow);
     const unsure = data.products.filter(p => p.needs_review).length;
     const figure = (label, value, open) => el('button', { type: 'button', onclick: open }, el('span', {}, label), el('strong', {}, value));
-    const part = (title, target, content) => el('section', {},
-        el('div', { class: 'part-head' }, el('h2', {}, title), el('button', { class: 'text-link', type: 'button', onclick: () => go(target) }, 'View all')), content);
     return [
         heading('Overview'),
         el('div', { class: 'figures' },
@@ -234,10 +231,7 @@ function drawOverview() {
             figure('Delivered this month', money(sold), () => { orderFilter = 'delivered'; go('orders'); })),
         unsure > 0 && el('p', { class: 'hint' }, `${unsure} ${unsure === 1 ? 'product has' : 'products have'} an estimated price.`,
             el('button', { class: 'text-link', type: 'button', onclick: () => { productFilter = 'review'; go('products'); } }, 'Review prices')),
-        data.analytics && part(`Sales, ${RANGES[data.analytics.range].last}`, 'analytics', salesChart(data.analytics)),
-        part('Latest orders', 'orders', orderList(data.orders.slice(0, 5), 'No orders yet. They appear here as soon as a customer checks out.')),
-        part('Products', 'products', productList([...low, ...data.products.filter(p => !isLow(p))].slice(0, 6))),
-        part('Latest messages', 'messages', messageList(data.messages.slice(0, 4))),
+        data.analytics && analytics(data.analytics),
     ].filter(Boolean);
 }
 
@@ -277,23 +271,21 @@ function compared(now, before, period) {
     return percent === 0 ? `Same as ${period}` : `${Math.abs(percent).toLocaleString('en-GB')}% ${percent > 0 ? 'more' : 'less'} than ${period}`;
 }
 
-function drawAnalytics() {
-    const a = data.analytics;
-    if (!a) return [heading('Analytics'), el('p', {}, 'Loading…')];
+function analytics(a) {
     const { last, before, step } = RANGES[a.range];
     const average = a.orders ? a.sales / a.orders : 0;
     const averageBefore = a.orders_before ? a.sales_before / a.orders_before : 0;
     const figure = (label, value, note) => el('div', {}, el('span', {}, label), el('strong', {}, value), el('small', {}, note));
-    const part = (title, ...content) => el('section', {}, el('div', { class: 'part-head' }, el('h2', {}, title)), ...content);
+    const part = (title, ...content) => el('section', {}, el('h3', {}, title), ...content);
     const statuses = Object.entries(STATUS).map(([key, name]) => ({ name, value: a.statuses[key] ?? 0, text: String(a.statuses[key] ?? 0) }));
-    return [
-        heading('Analytics'),
-        chips('Time range', Object.fromEntries(Object.entries(RANGES).map(([key, r]) => [key, r.name])), range, key => {
-            range = key;
-            draw();
-            $('.view').classList.add('is-waiting');
-            refresh().finally(() => $('.view')?.classList.remove('is-waiting'));
-        }),
+    return el('section', { class: 'analytics' },
+        el('div', { class: 'part-head' }, el('h2', {}, 'Analytics'),
+            chips('Time range', Object.fromEntries(Object.entries(RANGES).map(([key, r]) => [key, r.name])), range, key => {
+                range = key;
+                draw();
+                $('.analytics').classList.add('is-waiting');
+                refresh().finally(() => $('.analytics')?.classList.remove('is-waiting'));
+            })),
         el('div', { class: 'figures' },
             figure('Sales', money(a.sales), compared(a.sales, a.sales_before, before)),
             figure('Orders', a.orders, compared(a.orders, a.orders_before, before)),
@@ -309,8 +301,7 @@ function drawAnalytics() {
                 ? bars(a.products.map(p => ({ name: p.name, note: `${p.qty} sold`, value: p.sales, text: money(p.sales) })))
                 : nothing('Nothing sold in this time.')),
             part('Order status', statuses.some(s => s.value) ? bars(statuses) : nothing('No orders in this time.'))),
-        el('p', { class: 'intro' }, 'Sales count every order on the day it was placed, delivered or not. Cancelled orders are left out.'),
-    ];
+        el('p', { class: 'intro' }, 'Sales count every order on the day it was placed, delivered or not. Cancelled orders are left out.'));
 }
 
 /* Orders */

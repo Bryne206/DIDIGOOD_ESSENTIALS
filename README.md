@@ -16,7 +16,7 @@ Plain HTML, CSS and JavaScript with no build step. A small API (Vercel functions
 
 **For the team**
 - Press the footer logo five times to reach the sign-in page
-- Sales graph, best sellers and order counts, from the last 7 days to the last 12 months
+- An overview with a sales graph, best sellers and order counts, from the last 7 days to the last 12 months
 - Orders, products and stock, messages and promos. Admins also add, disable and reset staff and customers
 - Every request is checked on the server. The hidden door is only there to keep the page out of sight
 
