@@ -1,4 +1,4 @@
-import { $, $$, api, closeButton, day, el, field, form, icon, logo, money, openDialog, passwordForm } from './ui.js';
+import { $, $$, api, closeButton, day, el, field, form, icon, logo, money, openDialog, passwordForm, useDeskKey } from './ui.js';
 import { bars, columns } from './charts.js';
 
 const app = $('#app');
@@ -30,10 +30,12 @@ const VIEWS = {
 
 /* Signing in */
 
-const backToWebsite = () => el('a', { class: 'btn btn-small btn-line back', href: 'index.html' }, icon('left'), 'Back to website');
+const backToWebsite = () => el('a', { class: 'btn btn-small btn-line back', href: 'index.html', onclick: e => { e.preventDefault(); leave(); } }, icon('left'), 'Back to website');
 
 function gate(content) {
     clearInterval(timer);
+    dialog.close();
+    ask.close();
     app.className = 'gate';
     app.replaceChildren(el('main', { class: 'panel' }, logo(), ...content));
 }
@@ -57,8 +59,14 @@ function askToSignIn() {
     ]);
 }
 
-async function enter(user, typed) {
+/** Keeps who is signed in, and the key the server wants from this page. A new sign-in or password brings a new key. */
+function remember(user) {
     me = user;
+    useDeskKey(user.key);
+}
+
+async function enter(user, typed) {
+    remember(user);
     if (user.mustChange) {
         return gate([el('h1', {}, `Welcome, ${user.name.split(' ')[0]}`), passwordForm({ current: typed, least: 10, done: enter, intro: 'Your password is temporary. Choose your own to open the dashboard.' })]);
     }
@@ -595,8 +603,8 @@ function drawSecurity() {
         () => save('session?others=1', { method: 'DELETE' }, 'Your other devices are signed out.'));
     return [
         heading('Security', button('Sign out other devices', signOutOthers)),
-        el('p', { class: 'intro' }, `You sign in as ${me.login}, and stay signed in for 7 days. Changing your password signs you out on every other device.`),
-        el('div', { class: 'narrow' }, el('h2', {}, 'Change password'), passwordForm({ least: 10, done: user => { me = user; say('Your password is changed.'); refresh(); } })),
+        el('p', { class: 'intro' }, `You sign in as ${me.login}, and stay signed in while this page is open. Changing your password signs you out on every other device.`),
+        el('div', { class: 'narrow' }, el('h2', {}, 'Change password'), passwordForm({ least: 10, done: user => { remember(user); say('Your password is changed.'); refresh(); } })),
         me.role === 'admin' && el('section', { class: 'log' },
             el('h2', {}, 'Recent activity'),
             el('p', { class: 'intro' }, 'Sign-ins and sensitive changes by you and your staff. If you see one you don’t recognise, change your password.'),
@@ -608,15 +616,41 @@ function drawSecurity() {
     ].filter(Boolean);
 }
 
-/* Start. People who didn't come through the footer logo and aren't signed in go to the shop. */
+/* Start. Leaving the dashboard, however briefly, means signing in again. Only a refresh carries on:
+   the key waits in this tab while the page reloads, and any other way of arriving throws it away.
+   People who didn't come through the footer logo go to the shop. */
 
-let door = null;
-try { door = sessionStorage.getItem('didigood-door'); } catch { /* treated as closed */ }
-api('session').then(({ user }) => {
-    if (user && user.role !== 'customer') return enter(user);
-    if (door === 'open') return askToSignIn();
-    location.replace('index.html');
-}).catch(err => {
-    if (door !== 'open') return location.replace('index.html');
-    gate([el('h1', {}, 'Team sign in'), el('p', { class: 'form-error' }, err.message), button('Try again', () => location.reload(), '')]);
+const WAITING = 'didigood-key';
+const store = {
+    get(name) { try { return sessionStorage.getItem(name); } catch { return null; } },
+    set(name, value) { try { sessionStorage.setItem(name, value); } catch { /* a refresh then asks to sign in */ } },
+    remove(name) { try { sessionStorage.removeItem(name); } catch { /* nothing was kept */ } },
+};
+
+addEventListener('pagehide', () => { if (me?.key) store.set(WAITING, JSON.stringify({ key: me.key, left: Date.now() })); });
+addEventListener('pageshow', e => {
+    // The Back button can bring the old page back as it was
+    if (!e.persisted || !me) return;
+    store.remove(WAITING);
+    location.reload();
 });
+
+function keyAfterRefresh() {
+    const kept = JSON.parse(store.get(WAITING));
+    store.remove(WAITING);
+    const [visit] = performance.getEntriesByType('navigation');
+    // A browser reopening an old tab also calls it a reload, so the page must have closed just now
+    return visit?.type === 'reload' && kept && performance.timeOrigin < kept.left + 5000 ? kept.key : null;
+}
+
+async function start() {
+    const key = keyAfterRefresh();
+    if (key) {
+        useDeskKey(key);
+        const { user } = await api('session');
+        if (user && user.role !== 'customer') return enter({ ...user, key });
+    }
+    if (store.get('didigood-door') !== 'open') return location.replace('index.html');
+    askToSignIn();
+}
+start().catch(err => gate([el('h1', {}, 'Team sign in'), el('p', { class: 'form-error' }, err.message), button('Try again', () => location.reload(), '')]));

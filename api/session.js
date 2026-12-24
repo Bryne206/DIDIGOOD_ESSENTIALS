@@ -24,9 +24,9 @@ export default route({
         if (body.team && user.role === 'customer') throw new Problem(403, 'This account can’t open the dashboard.');
         await forgetTries('sign-in-account', here);
         await endSession(req, res);
-        await startSession(req, res, user);
+        const session = await startSession(req, res, user);
         if (user.role !== 'customer') await record(req, user.login, 'Signed in');
-        return { user: await profile(user) };
+        return { user: { ...await profile(user), ...session } };
     },
 
     // Sign out here, or with ?others=1 everywhere but here
