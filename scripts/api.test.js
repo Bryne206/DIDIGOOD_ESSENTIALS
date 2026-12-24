@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
+import readExcelFile from 'read-excel-file/node';
 
 const url = new URL(process.env.DATABASE_URL ?? 'postgres://missing');
 if (!['localhost', '127.0.0.1'].includes(url.hostname) || !url.pathname.endsWith('_test')) {
@@ -63,7 +64,7 @@ test('ordering needs an account, and nobody but the team can use the dashboard',
     const doors = [['GET', 'orders'], ['PATCH', 'orders?id=1001', { status: 'new' }], ['GET', 'messages'], ['PATCH', 'messages?id=1', { status: 'new' }], ['DELETE', 'messages?id=1'],
         ['GET', 'products?all=1'], ['POST', 'products', {}], ['PATCH', 'products?id=1', { price: 1 }], ['DELETE', 'products?id=1'], ['POST', 'image', {}],
         ['GET', 'promos?all=1'], ['POST', 'promos', {}], ['PATCH', 'promos?id=1', {}], ['DELETE', 'promos?id=1'],
-        ['GET', 'analytics'], ['GET', 'people'], ['POST', 'people', {}], ['PATCH', 'people?id=1', { reset: true }]];
+        ['GET', 'analytics'], ['GET', 'export?list=orders'], ['GET', 'people'], ['POST', 'people', {}], ['PATCH', 'people?id=1', { reset: true }]];
     for (const [method, path, body] of doors) {
         assert.equal((await stranger(method, path, body)).status, 401, `${method} ${path} signed out`);
         assert.equal((await kofi(method, path, body)).status, 403, `${method} ${path} as a customer`);
@@ -134,6 +135,7 @@ test('staff can run the shop but not manage people, and disabling them is instan
     assert.equal((await ama('GET', 'orders')).status, 200);
     assert.equal((await ama('GET', 'analytics')).status, 200);
     assert.equal((await ama('GET', 'people')).status, 403);
+    assert.equal((await ama('GET', 'export?list=orders')).status, 403);
     const people = (await admin('GET', 'people')).data;
     assert.ok(!JSON.stringify(people).includes('password'));
     const { id } = people.find(p => p.login === 'ama');
@@ -194,6 +196,33 @@ test('analytics add up sales, leave out cancelled orders and compare with the ti
     }
     assert.equal((await read('year')).sales_before, 5000);
     assert.equal((await admin('GET', 'analytics?range=toString')).status, 400);
+});
+
+test('exports are Excel files that keep phone numbers and survive odd text', async () => {
+    const signIn = await fetch(`${base}/api/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'felix', password: 'my-own-password', team: true }) });
+    const cookie = signIn.headers.get('set-cookie').split(';')[0];
+    const download = async list => {
+        const res = await fetch(`${base}/api/export?list=${list}`, { headers: { cookie } });
+        assert.equal(res.status, 200, list);
+        assert.match(res.headers.get('content-disposition'), new RegExp(`filename="didigood-${list}-${today}.xlsx"`));
+        return readExcelFile(Buffer.from(await res.arrayBuffer()));
+    };
+    await query(`insert into messages (name, phone, body) values ('=1+1', '0201112222', $1)`, ['Tab\u000b & <b>\nnew line 🧼']);
+    const [{ data: messages }] = await download('messages');
+    assert.deepEqual(messages[0], ['Received', 'Status', 'From', 'Phone', 'Message']);
+    assert.deepEqual(messages[1].slice(1), ['New', '=1+1', '0201112222', 'Tab & <b>\nnew line 🧼']);
+
+    const [orders, items] = await download('orders');
+    const [{ n }] = await query('select count(*)::int as n from orders');
+    assert.equal(orders.data.length, n + 1);
+    assert.equal(orders.data[1][4], '0241234567');
+    const sum = (rows, column) => rows.slice(1).reduce((total, row) => total + row[column], 0);
+    assert.equal(sum(orders.data, 8), sum(items.data, 6));
+
+    assert.equal((await download('customers'))[0].data[1][1], '0241234567');
+    const [{ data: products }] = await download('products');
+    assert.equal(products.length, (await query('select id from products')).length + 1);
+    assert.equal((await admin('GET', 'export?list=toString')).status, 400);
 });
 
 test('guessing passwords is slowed down', async () => {

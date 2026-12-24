@@ -162,8 +162,25 @@ async function save(path, options, message) {
 }
 
 const button = (label, onclick, kind = 'btn-line') => el('button', { class: `btn btn-small ${kind}`, type: 'button', onclick }, label);
-const heading = (title, ...actions) => el('header', { class: 'view-head' }, el('h1', {}, title), ...actions);
+const heading = (title, ...actions) => el('header', { class: 'view-head' }, el('h1', {}, title), el('div', { class: 'actions' }, actions));
 const add = (label, onclick) => el('button', { class: 'btn btn-small', type: 'button', onclick }, icon('plus'), label);
+/** Downloads a whole list as an Excel file, whatever is filtered on screen. Only the admin gets the button. */
+const exporter = list => me.role === 'admin' && el('button', { class: 'btn btn-small btn-line', type: 'button', async onclick(e) {
+    const pressed = e.currentTarget;
+    pressed.disabled = true;
+    say('');
+    try {
+        const { blob, name } = await api(`export?list=${list}`, { file: true });
+        const href = URL.createObjectURL(blob);
+        el('a', { href, download: name }).click();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+        say(`All ${list} are in ${name}.`);
+    } catch (err) {
+        if (err.status === 401) return askToSignIn();
+        say(err.message, true);
+    }
+    pressed.disabled = false;
+} }, icon('download'), 'Export');
 const nothing = message => el('p', { class: 'nothing' }, message);
 const tag = (kind, label) => el('span', { class: `tag tag-${kind}` }, label);
 
@@ -337,7 +354,7 @@ function showOrder(o) {
 function drawOrders() {
     const match = o => orderFilter === 'all' || (orderFilter === 'open' ? ['new', 'confirmed'].includes(o.status) : o.status === orderFilter);
     return [
-        heading('Orders'),
+        heading('Orders', exporter('orders')),
         chips('Show orders', { open: 'Open', ...STATUS, all: 'All' }, orderFilter, key => { orderFilter = key; draw(); }),
         orderList(data.orders.filter(match), data.orders.length ? 'No orders here.' : 'No orders yet. They appear here as soon as a customer checks out.'),
     ];
@@ -361,7 +378,7 @@ function drawProducts() {
         && p.name.toLowerCase().includes(productSearch.trim().toLowerCase())));
     const results = el('div', {}, shown());
     return [
-        heading('Products', add('Add product', () => editProduct())),
+        heading('Products', exporter('products'), add('Add product', () => editProduct())),
         el('div', { class: 'tools' },
             chips('Show products', filters, productFilter, key => { productFilter = key; draw(); }),
             el('label', { class: 'search' }, el('span', { class: 'hidden' }, 'Search products'), icon('search'),
@@ -451,7 +468,7 @@ function showMessage(m) {
 }
 
 function drawMessages() {
-    return [heading('Messages'), messageList(data.messages)];
+    return [heading('Messages', exporter('messages')), messageList(data.messages)];
 }
 
 /* Promos */
@@ -565,7 +582,7 @@ function addStaff() {
 
 function drawCustomers() {
     return [
-        heading('Customers'),
+        heading('Customers', exporter('customers')),
         el('p', { class: 'intro' }, 'If someone forgets their password, check you’re speaking to the right person on their phone number, then reset it.'),
         personList(data.people.filter(u => u.role === 'customer'), 'Orders', 'No customers yet. An account is created at checkout.'),
     ];
