@@ -8,6 +8,10 @@
     "test": "node --test scripts/api.test.js"
   },
   "dependencies": {
-    "pg": "^8.16.0"
+    "pg": "^8.16.0",
+    "write-excel-file": "^4.1.23"
+  },
+  "devDependencies": {
+    "read-excel-file": "^9.3.32"
   }
 }

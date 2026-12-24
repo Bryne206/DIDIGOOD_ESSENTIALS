@@ -33,6 +33,7 @@ const ICONS = {
     menu: 'M4 7h16M4 12h16M4 17h16',
     search: 'M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM16 16l4.5 4.5',
     plus: 'M12 5v14M5 12h14',
+    download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14',
 };
 export function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -48,11 +49,14 @@ export const closeButton = dialog => el('button', { class: 'round', type: 'butto
 export const money = pesewas => `GH₵ ${(pesewas / 100).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const day = value => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
-export async function api(path, { method = 'GET', body } = {}) {
+/** `file: true` gives back a download as { blob, name } instead of reading JSON. */
+export async function api(path, { method = 'GET', body, file = false } = {}) {
     let res, data;
     try {
         res = await fetch(`api/${path}`, { method, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-        data = await res.json();
+        data = file && res.ok
+            ? { blob: await res.blob(), name: res.headers.get('Content-Disposition').match(/filename="(.+)"/)[1] }
+            : await res.json();
     } catch {
         throw Object.assign(new Error('We couldn’t reach the shop. Check your connection and try again.'), { status: res?.status ?? 0 });
     }
