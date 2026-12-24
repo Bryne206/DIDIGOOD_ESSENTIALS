@@ -14,15 +14,18 @@ const { query, hashPassword } = await import('../lib/server.js');
 const { server } = await import('./dev.js');
 let base;
 
-/** A browser of its own: keeps its cookie between calls. */
+/** A browser of its own: keeps its cookie and dashboard key between calls. `leave` forgets the key, as closing the page does. */
 function visitor() {
-    let cookie = '';
-    return async (method, path, body) => {
-        const res = await fetch(`${base}/api/${path}`, { method, headers: { cookie, ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+    let cookie = '', key = '';
+    const call = async (method, path, body) => {
+        const res = await fetch(`${base}/api/${path}`, { method, headers: { cookie, 'X-Desk-Key': key, ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
         const set = res.headers.get('set-cookie');
         if (set) cookie = set.split(';')[0];
-        return { status: res.status, data: await res.json(), headers: res.headers };
+        const data = await res.json();
+        key = data?.user?.key ?? key;
+        return { status: res.status, data, headers: res.headers };
     };
+    return Object.assign(call, { leave() { key = ''; } });
 }
 const order = (total, items, extra = {}) => ({ requestId: crypto.randomUUID(), phone: '0241234567', address: 'Osu, Accra', total, items, ...extra });
 const today = new Date().toISOString().slice(0, 10);
@@ -201,8 +204,9 @@ test('analytics add up sales, leave out cancelled orders and compare with the ti
 test('exports are Excel files that keep phone numbers and survive odd text', async () => {
     const signIn = await fetch(`${base}/api/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'felix', password: 'my-own-password', team: true }) });
     const cookie = signIn.headers.get('set-cookie').split(';')[0];
+    const { user: { key } } = await signIn.json();
     const download = async list => {
-        const res = await fetch(`${base}/api/export?list=${list}`, { headers: { cookie } });
+        const res = await fetch(`${base}/api/export?list=${list}`, { headers: { cookie, 'X-Desk-Key': key } });
         assert.equal(res.status, 200, list);
         assert.match(res.headers.get('content-disposition'), new RegExp(`filename="didigood-${list}-${today}.xlsx"`));
         return readExcelFile(Buffer.from(await res.arrayBuffer()));
@@ -256,12 +260,24 @@ test('the admin sees what the team did, and can sign out other devices', async (
     assert.equal((await stranger('GET', 'activity')).status, 401);
     assert.equal((await kofi('GET', 'activity')).status, 403);
     const [{ days }] = await query(`select max(extract(day from s.expires_at - now()))::int as days from sessions s join users u on u.id = s.user_id where u.role <> 'customer'`);
-    assert.ok(days <= 7);
+    assert.ok(days <= 1);
     // The live site keeps working if this code arrives before its table does
     await query('alter table activity rename to activity_away');
     assert.deepEqual((await admin('GET', 'activity')).data, []);
     assert.equal((await other('POST', 'session', { login: 'felix', password: 'my-own-password', team: true })).status, 200);
     await query('alter table activity_away rename to activity');
+});
+
+test('leaving the dashboard means signing in again', async () => {
+    const boss = visitor();
+    const signIn = () => boss('POST', 'session', { login: 'felix', password: 'my-own-password', team: true });
+    await signIn();
+    assert.equal((await boss('GET', 'orders')).status, 200);
+    boss.leave();
+    assert.equal((await boss('GET', 'session')).data.user.key, undefined);
+    for (const path of ['orders', 'messages', 'products?all=1', 'people', 'export?list=customers']) assert.equal((await boss('GET', path)).status, 401, path);
+    await signIn();
+    assert.equal((await boss('GET', 'orders')).status, 200);
 });
 
 test('every script inside a page is one the security rules allow', async () => {

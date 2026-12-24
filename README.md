@@ -26,7 +26,8 @@ Plain HTML, CSS and JavaScript with no build step. A small API (Vercel functions
 
 - `vercel.json` sends the security rules for every page. Scripts written inside a page run only if their hash is listed there; `npm test` says which hash to add after a change.
 - `.vercelignore` and the redirect in `vercel.json` keep server files off the public site.
-- Sign-in allows 10 tries per account from one address, and 100 per account from anywhere, in 15 minutes. Team sign-ins last 7 days, customers' 30.
+- Sign-in allows 10 tries per account from one address, and 100 per account from anywhere, in 15 minutes. Customers stay signed in for 30 days.
+- The dashboard needs a sign-in on every visit. Its requests carry a key that only the open page holds; a refresh keeps it, leaving the page loses it. An open page is signed out after a day.
 - The `activity` table records team sign-ins, wrong passwords, resets, exports and deletions for 90 days.
 
 ## Files

@@ -40,8 +40,8 @@ export default route({
         if (body.current === password) throw new Problem(400, 'Choose a password you haven’t just used.');
         await query('update users set password = $2, must_change = false where id = $1', [user.id, await hashPassword(password)]);
         await query('delete from sessions where user_id = $1', [user.id]);
-        await startSession(req, res, user);
+        const session = await startSession(req, res, user);
         if (user.role !== 'customer') await record(req, user.login, 'Changed password');
-        return { user: await profile({ ...user, must_change: false }) };
+        return { user: { ...await profile({ ...user, must_change: false }), ...session } };
     },
 });

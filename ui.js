@@ -49,11 +49,15 @@ export const closeButton = dialog => el('button', { class: 'round', type: 'butto
 export const money = pesewas => `GH₵ ${(pesewas / 100).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const day = value => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
+let deskKey;
+/** The dashboard's key, sent with every request from then on. */
+export const useDeskKey = key => { deskKey = key; };
+
 /** `file: true` gives back a download as { blob, name } instead of reading JSON. */
 export async function api(path, { method = 'GET', body, file = false } = {}) {
     let res, data;
     try {
-        res = await fetch(`api/${path}`, { method, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+        res = await fetch(`api/${path}`, { method, headers: { ...(method !== 'GET' && { 'Content-Type': 'application/json' }), ...(deskKey && { 'X-Desk-Key': deskKey }) }, body: body && JSON.stringify(body) });
         data = file && res.ok
             ? { blob: await res.blob(), name: res.headers.get('Content-Disposition').match(/filename="(.+)"/)[1] }
             : await res.json();
