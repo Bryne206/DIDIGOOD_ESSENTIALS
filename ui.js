@@ -22,7 +22,6 @@ const ICONS = {
     close: 'M6 6l12 12M18 6 6 18',
     left: 'm14.5 5.5-6.5 6.5 6.5 6.5',
     grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-    chart: 'M4 20h16M7 16v-4M12 16V5M17 16V9',
     orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
     products: 'M10 3h4v4h-4zM10 7c0 2-3 2.5-3 5.5V19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6.5C17 9.5 14 9 14 7M7 14h10',
     messages: 'M4 5h16v11H10l-4 4v-4H4z',
