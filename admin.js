@@ -1,4 +1,5 @@
 import { $, $$, api, closeButton, day, el, field, form, icon, logo, money, openDialog, passwordForm } from './ui.js';
+import { bars, columns } from './charts.js';
 
 const app = $('#app');
 const dialog = $('#dialog');
@@ -8,15 +9,17 @@ const STATUS = { new: 'New', confirmed: 'Confirmed', delivered: 'Delivered', can
 const LOW = 5;
 
 let me;
-let data = { orders: [], messages: [], products: [], promos: [], people: [] };
+let data = { orders: [], messages: [], products: [], promos: [], people: [], analytics: null };
 let view = 'overview';
 let orderFilter = 'open';
 let productFilter = 'all';
 let productSearch = '';
+let range = 'month';
 let timer;
 
 const VIEWS = {
     overview: { name: 'Overview', icon: 'grid', draw: drawOverview },
+    analytics: { name: 'Analytics', icon: 'chart', draw: drawAnalytics },
     orders: { name: 'Orders', icon: 'orders', draw: drawOrders, count: () => data.orders.filter(o => o.status === 'new').length },
     products: { name: 'Products', icon: 'products', draw: drawProducts },
     messages: { name: 'Messages', icon: 'messages', draw: drawMessages, count: () => data.messages.filter(m => m.status === 'new').length },
@@ -125,8 +128,8 @@ let loads = 0;
 async function refresh({ quiet = false } = {}) {
     const load = ++loads;
     try {
-        const names = ['orders', 'messages', 'products', 'promos', ...(me.role === 'admin' ? ['people'] : [])];
-        const paths = { products: 'products?all=1', promos: 'promos?all=1' };
+        const names = ['orders', 'messages', 'products', 'promos', 'analytics', ...(me.role === 'admin' ? ['people'] : [])];
+        const paths = { products: 'products?all=1', promos: 'promos?all=1', analytics: `analytics?range=${range}` };
         const lists = await Promise.all(names.map(n => api(paths[n] ?? n)));
         if (load !== loads) return; // a newer refresh is on its way
         const next = { ...data, ...Object.fromEntries(names.map((n, i) => [n, lists[i]])) };
@@ -138,6 +141,11 @@ async function refresh({ quiet = false } = {}) {
     } catch (err) {
         if (err.status === 401) return askToSignIn();
         say(err.message, true);
+        // The graphs still show the old time range, so the buttons go back to it
+        if (load === loads && data.analytics && data.analytics.range !== range) {
+            range = data.analytics.range;
+            if (view === 'analytics') draw();
+        }
     }
 }
 
@@ -226,10 +234,83 @@ function drawOverview() {
             figure('Delivered this month', money(sold), () => { orderFilter = 'delivered'; go('orders'); })),
         unsure > 0 && el('p', { class: 'hint' }, `${unsure} ${unsure === 1 ? 'product has' : 'products have'} an estimated price.`,
             el('button', { class: 'text-link', type: 'button', onclick: () => { productFilter = 'review'; go('products'); } }, 'Review prices')),
+        data.analytics && part(`Sales, ${RANGES[data.analytics.range].last}`, 'analytics', salesChart(data.analytics)),
         part('Latest orders', 'orders', orderList(data.orders.slice(0, 5), 'No orders yet. They appear here as soon as a customer checks out.')),
         part('Products', 'products', productList([...low, ...data.products.filter(p => !isLow(p))].slice(0, 6))),
         part('Latest messages', 'messages', messageList(data.messages.slice(0, 4))),
     ].filter(Boolean);
+}
+
+/* Analytics */
+
+// every, everyOnPhone: how many bars share one date under the graph
+const RANGES = {
+    week: { name: '7 days', last: 'last 7 days', before: 'the 7 days before', step: 'Day', every: 1, everyOnPhone: 1 },
+    month: { name: '30 days', last: 'last 30 days', before: 'the 30 days before', step: 'Day', every: 4, everyOnPhone: 8 },
+    quarter: { name: '13 weeks', last: 'last 13 weeks', before: 'the 13 weeks before', step: 'Week', every: 2, everyOnPhone: 4 },
+    year: { name: '12 months', last: 'last 12 months', before: 'the 12 months before', step: 'Month', every: 1, everyOnPhone: 3 },
+};
+const ordersText = n => `${n} ${n === 1 ? 'order' : 'orders'}`;
+
+/** Dates arrive as 2026-12-24 and are read as UTC, so they never slip a day on a device set to another time zone. */
+function stepName(start, kind, { long = false } = {}) {
+    const write = (date, options) => date.toLocaleDateString('en-GB', { timeZone: 'UTC', ...options });
+    const date = new Date(start);
+    if (kind === 'year') return write(date, long ? { month: 'long', year: 'numeric' } : { month: 'short' });
+    if (kind === 'quarter' && long) {
+        const end = new Date(date.getTime() + 6 * 24 * 60 * 60 * 1000);
+        return `${write(date, { day: 'numeric', month: 'short' })} to ${write(end, { day: 'numeric', month: 'short' })}`;
+    }
+    return write(date, { ...(long && { weekday: 'short' }), day: 'numeric', month: 'short' });
+}
+
+const salesChart = a => a.sales === 0
+    ? nothing(`No sales in the ${RANGES[a.range].last}. The graph fills in as orders arrive.`)
+    : columns({
+        name: `Sales, ${RANGES[a.range].last}`, show: money, unit: 100, every: RANGES[a.range].every, everyOnPhone: RANGES[a.range].everyOnPhone,
+        points: a.steps.map(s => ({ label: stepName(s.start, a.range), title: stepName(s.start, a.range, { long: true }), value: s.sales, detail: ordersText(s.orders) })),
+    });
+
+function compared(now, before, period) {
+    if (!before) return now ? `None in ${period}` : '';
+    const percent = Math.round((now - before) / before * 100);
+    return percent === 0 ? `Same as ${period}` : `${Math.abs(percent).toLocaleString('en-GB')}% ${percent > 0 ? 'more' : 'less'} than ${period}`;
+}
+
+function drawAnalytics() {
+    const a = data.analytics;
+    if (!a) return [heading('Analytics'), el('p', {}, 'Loading…')];
+    const { last, before, step } = RANGES[a.range];
+    const average = a.orders ? a.sales / a.orders : 0;
+    const averageBefore = a.orders_before ? a.sales_before / a.orders_before : 0;
+    const figure = (label, value, note) => el('div', {}, el('span', {}, label), el('strong', {}, value), el('small', {}, note));
+    const part = (title, ...content) => el('section', {}, el('div', { class: 'part-head' }, el('h2', {}, title)), ...content);
+    const statuses = Object.entries(STATUS).map(([key, name]) => ({ name, value: a.statuses[key] ?? 0, text: String(a.statuses[key] ?? 0) }));
+    return [
+        heading('Analytics'),
+        chips('Time range', Object.fromEntries(Object.entries(RANGES).map(([key, r]) => [key, r.name])), range, key => {
+            range = key;
+            draw();
+            $('.view').classList.add('is-waiting');
+            refresh().finally(() => $('.view')?.classList.remove('is-waiting'));
+        }),
+        el('div', { class: 'figures' },
+            figure('Sales', money(a.sales), compared(a.sales, a.sales_before, before)),
+            figure('Orders', a.orders, compared(a.orders, a.orders_before, before)),
+            figure('Average order', a.orders ? money(average) : 'None yet', a.orders ? compared(average, averageBefore, before) : ''),
+            figure('New customers', a.customers, compared(a.customers, a.customers_before, before))),
+        part(`Sales, ${last}`, salesChart(a),
+            a.sales > 0 && el('details', { class: 'numbers' }, el('summary', {}, 'Show the numbers'),
+                el('table', {},
+                    el('thead', {}, el('tr', {}, [step, 'Orders', 'Sales'].map(name => el('th', { scope: 'col' }, name)))),
+                    el('tbody', {}, a.steps.map(s => el('tr', {}, el('th', { scope: 'row' }, stepName(s.start, a.range, { long: true })), el('td', {}, s.orders), el('td', {}, money(s.sales)))).reverse())))),
+        el('div', { class: 'halves' },
+            part('Best sellers', a.products.length
+                ? bars(a.products.map(p => ({ name: p.name, note: `${p.qty} sold`, value: p.sales, text: money(p.sales) })))
+                : nothing('Nothing sold in this time.')),
+            part('Order status', statuses.some(s => s.value) ? bars(statuses) : nothing('No orders in this time.'))),
+        el('p', { class: 'intro' }, 'Sales count every order on the day it was placed, delivered or not. Cancelled orders are left out.'),
+    ];
 }
 
 /* Orders */

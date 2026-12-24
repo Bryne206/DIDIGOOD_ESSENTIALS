@@ -16,6 +16,7 @@ Plain HTML, CSS and JavaScript with no build step. A small API (Vercel functions
 
 **For the team**
 - Press the footer logo five times to reach the sign-in page
+- Sales graph, best sellers and order counts, from the last 7 days to the last 12 months
 - Orders, products and stock, messages and promos. Admins also add, disable and reset staff and customers
 - Every request is checked on the server. The hidden door is only there to keep the page out of sight
 
@@ -27,6 +28,7 @@ admin.html, admin.js, admin.css           dashboard
 didigood.css                              styles for every page
 didigood.js, products.js, account.js      one script per shop page
 shop.js                                   basket, sign-in, checkout, menu, footer
+charts.js                                 graphs for the dashboard
 ui.js                                     helpers shared by the shop and the dashboard
 app.js                                    installing the app, offline notice
 launch.js, suds.js                        the app's opening, and the suds it shares with the hero
