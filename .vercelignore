@@ -1,0 +1,6 @@
+# Kept off the live site: nothing here is needed to run it
+db
+scripts
+assets/originals
+README.md
+*.whl

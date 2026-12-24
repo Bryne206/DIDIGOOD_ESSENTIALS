@@ -20,6 +20,14 @@ Plain HTML, CSS and JavaScript with no build step. A small API (Vercel functions
 - Orders, products and stock, messages and promos. Admins also add, disable and reset staff and customers
 - Admins can export orders, products, messages and customers as Excel files
 - Every request is checked on the server. The hidden door is only there to keep the page out of sight
+- Security: change password, sign out other devices and, for admins, recent sign-ins and sensitive changes
+
+## Security
+
+- `vercel.json` sends the security rules for every page. Scripts written inside a page run only if their hash is listed there; `npm test` says which hash to add after a change.
+- `.vercelignore` and the redirect in `vercel.json` keep server files off the public site.
+- Sign-in allows 10 tries per account from one address, and 100 per account from anywhere, in 15 minutes. Team sign-ins last 7 days, customers' 30.
+- The `activity` table records team sign-ins, wrong passwords, resets, exports and deletions for 90 days.
 
 ## Files
 

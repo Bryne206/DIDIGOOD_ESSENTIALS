@@ -1,4 +1,4 @@
-import { Problem, id, query, readBody, requireTeam, route, text, whole } from '../lib/server.js';
+import { Problem, id, query, readBody, record, requireTeam, route, text, whole } from '../lib/server.js';
 
 const CATEGORIES = ['cleaners', 'soaps', 'tools'];
 const IMAGE = /^(assets\/images\/[a-z0-9-]+\.webp|api\/image\?id=[0-9a-f-]{36})$/;
@@ -82,7 +82,8 @@ export default route({
     },
 
     async DELETE(req) {
-        await requireTeam(req);
-        await query('delete from products where id = $1', [id(req.query.id)]);
+        const user = await requireTeam(req);
+        const [gone] = await query('delete from products where id = $1 returning name', [id(req.query.id)]);
+        if (gone) await record(req, user.login, `Deleted the product ${gone.name}`);
     },
 });

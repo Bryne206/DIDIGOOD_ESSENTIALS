@@ -225,8 +225,60 @@ test('exports are Excel files that keep phone numbers and survive odd text', asy
     assert.equal((await admin('GET', 'export?list=toString')).status, 400);
 });
 
-test('guessing passwords is slowed down', async () => {
-    let status;
-    for (let i = 0; i < 31; i++) ({ status } = await stranger('POST', 'session', { login: 'felix', password: `guess-${i}`, team: true }));
-    assert.equal(status, 429);
+test('easy passwords are refused, and the team needs longer ones', async () => {
+    const signUp = password => visitor()('POST', 'account', { name: 'Yaw', phone: '0277000111', password });
+    for (const easy of ['short', '12345678', '00000000', 'Password123!', 'didigood2026', '0277000111', '0277000111ab']) assert.equal((await signUp(easy)).status, 400, easy);
+    assert.equal((await signUp('mangoes7')).status, 200);
+    const change = password => admin('PATCH', 'account', { current: 'my-own-password', password });
+    assert.equal((await change('mangoes7')).status, 400);
+    assert.equal((await change('password2026')).status, 400);
+    assert.equal((await change('mangoes-and-soap')).status, 200);
+    assert.equal((await admin('PATCH', 'account', { current: 'mangoes-and-soap', password: 'my-own-password' })).status, 200);
+});
+
+test('requests sent by other websites are refused', async () => {
+    const send = site => fetch(`${base}/api/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': site }, body: JSON.stringify({ name: 'Esi', phone: '0201112222', message: 'Hi' }) });
+    assert.equal((await send('cross-site')).status, 403);
+    assert.equal((await send('same-origin')).status, 200);
+});
+
+test('the admin sees what the team did, and can sign out other devices', async () => {
+    const other = visitor();
+    await other('POST', 'session', { login: 'felix', password: 'my-own-password', team: true });
+    assert.equal((await other('GET', 'orders')).status, 200);
+    assert.equal((await admin('DELETE', 'session?others=1')).status, 200);
+    assert.equal((await other('GET', 'orders')).status, 401);
+    const { data: activity } = await admin('GET', 'activity');
+    assert.deepEqual(activity.slice(0, 2).map(a => [a.who, a.what]), [['felix', 'Signed out other devices'], ['felix', 'Signed in']]);
+    assert.ok(activity.length <= 20);
+    const seen = (await query('select what from activity')).map(a => a.what);
+    for (const what of ['Wrong password', 'Added staff member ama', 'Disabled ama', 'Reset the password of ama', 'Exported customers', 'Changed password']) assert.ok(seen.includes(what), what);
+    assert.equal((await stranger('GET', 'activity')).status, 401);
+    assert.equal((await kofi('GET', 'activity')).status, 403);
+    const [{ days }] = await query(`select max(extract(day from s.expires_at - now()))::int as days from sessions s join users u on u.id = s.user_id where u.role <> 'customer'`);
+    assert.ok(days <= 7);
+    // The live site keeps working if this code arrives before its table does
+    await query('alter table activity rename to activity_away');
+    assert.deepEqual((await admin('GET', 'activity')).data, []);
+    assert.equal((await other('POST', 'session', { login: 'felix', password: 'my-own-password', team: true })).status, 200);
+    await query('alter table activity_away rename to activity');
+});
+
+test('every script inside a page is one the security rules allow', async () => {
+    for (const page of ['', 'products.html', 'account.html', 'admin.html']) {
+        const res = await fetch(`${base}/${page}`);
+        const rules = res.headers.get('content-security-policy');
+        assert.match(rules, /frame-ancestors 'none'/, page);
+        for (const [, script] of (await res.text()).matchAll(/<script>(.*?)<\/script>/gs)) {
+            const hash = crypto.createHash('sha256').update(script).digest('base64');
+            assert.ok(rules.includes(`'sha256-${hash}'`), `${page || 'index.html'} has an inline script that vercel.json doesn't allow. Add 'sha256-${hash}'.`);
+        }
+    }
+});
+
+test('guessing passwords is slowed down, without locking the owner out', async () => {
+    const from = (address, password) => fetch(`${base}/api/session`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Real-IP': address }, body: JSON.stringify({ login: 'felix', password, team: true }) });
+    for (let i = 0; i < 10; i++) assert.equal((await from('203.0.113.9', `guess-${i}`)).status, 401);
+    assert.equal((await from('203.0.113.9', 'my-own-password')).status, 429);
+    assert.equal((await from('203.0.113.10', 'my-own-password')).status, 200);
 });

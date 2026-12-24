@@ -9,7 +9,7 @@ const STATUS = { new: 'New', confirmed: 'Confirmed', delivered: 'Delivered', can
 const LOW = 5;
 
 let me;
-let data = { orders: [], messages: [], products: [], promos: [], people: [], analytics: null };
+let data = { orders: [], messages: [], products: [], promos: [], people: [], activity: [], analytics: null };
 let view = 'overview';
 let orderFilter = 'open';
 let productFilter = 'all';
@@ -25,7 +25,7 @@ const VIEWS = {
     promos: { name: 'Promos', icon: 'promos', draw: drawPromos },
     staff: { name: 'Staff', icon: 'staff', draw: drawStaff, admin: true },
     customers: { name: 'Customers', icon: 'customers', draw: drawCustomers, admin: true },
-    password: { name: 'Password', icon: 'lock', draw: drawPassword },
+    security: { name: 'Security', icon: 'lock', draw: drawSecurity },
 };
 
 /* Signing in */
@@ -60,7 +60,7 @@ function askToSignIn() {
 async function enter(user, typed) {
     me = user;
     if (user.mustChange) {
-        return gate([el('h1', {}, `Welcome, ${user.name.split(' ')[0]}`), passwordForm({ current: typed, done: enter, intro: 'Your password is temporary. Choose your own to open the dashboard.' })]);
+        return gate([el('h1', {}, `Welcome, ${user.name.split(' ')[0]}`), passwordForm({ current: typed, least: 10, done: enter, intro: 'Your password is temporary. Choose your own to open the dashboard.' })]);
     }
     drawFrame();
     await refresh();
@@ -127,7 +127,7 @@ let loads = 0;
 async function refresh({ quiet = false } = {}) {
     const load = ++loads;
     try {
-        const names = ['orders', 'messages', 'products', 'promos', 'analytics', ...(me.role === 'admin' ? ['people'] : [])];
+        const names = ['orders', 'messages', 'products', 'promos', 'analytics', ...(me.role === 'admin' ? ['people', 'activity'] : [])];
         const paths = { products: 'products?all=1', promos: 'promos?all=1', analytics: `analytics?range=${range}` };
         const lists = await Promise.all(names.map(n => api(paths[n] ?? n)));
         if (load !== loads) return; // a newer refresh is on its way
@@ -588,12 +588,24 @@ function drawCustomers() {
     ];
 }
 
-function drawPassword() {
+/* Security */
+
+function drawSecurity() {
+    const signOutOthers = () => confirmFirst('Sign out your other devices?', 'You stay signed in here. Use this if you lost a phone or signed in on someone else’s.', 'Sign out others',
+        () => save('session?others=1', { method: 'DELETE' }, 'Your other devices are signed out.'));
     return [
-        heading('Password'),
-        el('p', { class: 'intro' }, `You sign in as ${me.login}. Changing your password signs you out on every other device.`),
-        el('div', { class: 'narrow' }, passwordForm({ done: user => { me = user; say('Your password is changed.'); draw(); } })),
-    ];
+        heading('Security', button('Sign out other devices', signOutOthers)),
+        el('p', { class: 'intro' }, `You sign in as ${me.login}, and stay signed in for 7 days. Changing your password signs you out on every other device.`),
+        el('div', { class: 'narrow' }, el('h2', {}, 'Change password'), passwordForm({ least: 10, done: user => { me = user; say('Your password is changed.'); refresh(); } })),
+        me.role === 'admin' && el('section', { class: 'log' },
+            el('h2', {}, 'Recent activity'),
+            el('p', { class: 'intro' }, 'Sign-ins and sensitive changes by you and your staff. If you see one you don’t recognise, change your password.'),
+            data.activity.length
+                ? el('ul', {}, data.activity.map(a => el('li', { class: 'row' },
+                    el('span', { class: 'row-main' }, el('span', { class: 'row-title' }, a.what), el('span', { class: 'row-sub' }, `${a.who}, ${a.device}`)),
+                    el('time', { class: 'row-state', datetime: a.at }, when(a.at)))))
+                : nothing('Nothing yet. The next sign-in appears here.')),
+    ].filter(Boolean);
 }
 
 /* Start. People who didn't come through the footer logo and aren't signed in go to the shop. */
