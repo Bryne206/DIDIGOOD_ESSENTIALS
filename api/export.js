@@ -1,5 +1,5 @@
 import writeExcelFile from 'write-excel-file/node';
-import { Problem, query, requireUser, route } from '../lib/server.js';
+import { Problem, query, record, requireUser, route } from '../lib/server.js';
 
 const STATUS = { new: 'New', confirmed: 'Confirmed', delivered: 'Delivered', cancelled: 'Cancelled', replied: 'Replied' };
 const CATEGORIES = { cleaners: 'Cleaners', soaps: 'Soaps and laundry', tools: 'Tools' };
@@ -98,10 +98,11 @@ const EXPORTS = {
 // Admin only: a file holds every customer's phone number and address, and it leaves the dashboard.
 export default route({
     async GET(req, res) {
-        await requireUser(req, 'admin');
+        const admin = await requireUser(req, 'admin');
         const { list } = req.query;
         if (!Object.hasOwn(EXPORTS, list ?? '')) throw new Problem(400, 'Choose what to export.');
         const file = await writeExcelFile(await EXPORTS[list](), { fontFamily: 'Calibri', fontSize: 11 }).toBuffer();
+        await record(req, admin.login, `Exported ${list}`);
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', `attachment; filename="didigood-${list}-${new Date().toISOString().slice(0, 10)}.xlsx"`);
         res.status(200).end(file);

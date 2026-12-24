@@ -1,4 +1,4 @@
-import { Problem, hashPassword, id, query, readBody, requireUser, route, temporaryPassword, text } from '../lib/server.js';
+import { Problem, hashPassword, id, query, readBody, record, requireUser, route, temporaryPassword, text } from '../lib/server.js';
 
 // Admin only: staff and customer accounts. Admin accounts are never changed from here.
 export default route({
@@ -11,7 +11,7 @@ export default route({
     },
 
     async POST(req) {
-        await requireUser(req, 'admin');
+        const admin = await requireUser(req, 'admin');
         const body = readBody(req);
         const name = text(body.name, 'Name', 80);
         const login = text(body.login, 'Username', 30).toLowerCase();
@@ -21,23 +21,26 @@ export default route({
             `insert into users (role, login, name, password, must_change) values ('staff', $1, $2, $3, true)
              on conflict (login) do nothing returning id`, [login, name, await hashPassword(password)]);
         if (!user) throw new Problem(409, 'That username is taken. Try another.');
+        await record(req, admin.login, `Added staff member ${login}`);
         return { password };
     },
 
     async PATCH(req) {
-        await requireUser(req, 'admin');
+        const admin = await requireUser(req, 'admin');
         const key = id(req.query.id);
         const body = readBody(req);
-        const [user] = await query(`select id from users where id = $1 and role in ('staff', 'customer')`, [key]);
+        const [user] = await query(`select login from users where id = $1 and role in ('staff', 'customer')`, [key]);
         if (!user) throw new Problem(404, 'That account no longer exists.');
         if (body.reset) {
             const password = temporaryPassword();
             await query('update users set password = $2, must_change = true where id = $1', [key, await hashPassword(password)]);
             await query('delete from sessions where user_id = $1', [key]);
+            await record(req, admin.login, `Reset the password of ${user.login}`);
             return { password };
         }
         if (typeof body.active !== 'boolean') throw new Problem(400, 'Nothing to change.');
         await query('update users set active = $2 where id = $1', [key, body.active]);
         if (!body.active) await query('delete from sessions where user_id = $1', [key]);
+        await record(req, admin.login, `${body.active ? 'Enabled' : 'Disabled'} ${user.login}`);
     },
 });

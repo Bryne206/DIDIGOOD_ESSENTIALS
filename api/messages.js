@@ -1,4 +1,4 @@
-import { Problem, id, limit, phone, query, readBody, requireTeam, route, text } from '../lib/server.js';
+import { Problem, id, limit, phone, query, readBody, record, requireTeam, route, text } from '../lib/server.js';
 
 export default route({
     async GET(req) {
@@ -22,7 +22,8 @@ export default route({
     },
 
     async DELETE(req) {
-        await requireTeam(req);
-        await query('delete from messages where id = $1', [id(req.query.id)]);
+        const user = await requireTeam(req);
+        const [gone] = await query('delete from messages where id = $1 returning name', [id(req.query.id)]);
+        if (gone) await record(req, user.login, `Deleted a message from ${gone.name}`);
     },
 });

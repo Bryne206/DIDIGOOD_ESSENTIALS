@@ -100,13 +100,13 @@ export function form({ class: name = '', action, submit, children }) {
     return node;
 }
 
-export function passwordForm({ current, done, intro }) {
+export function passwordForm({ current, done, intro, least = 8 }) {
     return form({
         action: 'Save new password',
         children: [
             intro && el('p', {}, intro),
             !current && field('Current password', { name: 'current', type: 'password', autocomplete: 'current-password', required: true }),
-            field('New password', { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 8, required: true }, '8 characters or more'),
+            field('New password', { name: 'password', type: 'password', autocomplete: 'new-password', minlength: least, required: true }, `${least} characters or more, not an easy one to guess`),
         ],
         submit: async values => done((await api('account', { method: 'PATCH', body: { current, ...values } })).user),
     });

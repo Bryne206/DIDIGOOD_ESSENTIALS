@@ -1,4 +1,4 @@
-import { Problem, id, query, readBody, requireTeam, route, text, whole } from '../lib/server.js';
+import { Problem, id, query, readBody, record, requireTeam, route, text, whole } from '../lib/server.js';
 
 function date(value, label) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) throw new Problem(400, `Choose a ${label}.`);
@@ -52,7 +52,8 @@ export default route({
     },
 
     async DELETE(req) {
-        await requireTeam(req);
-        await query('delete from promos where id = $1', [id(req.query.id)]);
+        const user = await requireTeam(req);
+        const [gone] = await query('delete from promos where id = $1 returning title', [id(req.query.id)]);
+        if (gone) await record(req, user.login, `Deleted the promo ${gone.title}`);
     },
 });

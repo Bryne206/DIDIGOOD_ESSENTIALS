@@ -40,5 +40,5 @@ export const server = http.createServer(async (req, res) => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const port = process.env.PORT ?? 3000;
-    server.listen(port, () => console.log(`http://localhost:${port}`));
+    server.listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`));
 }

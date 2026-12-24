@@ -111,3 +111,12 @@ create table attempts (
     at timestamptz not null default now()
 );
 create index attempts_lookup on attempts (kind, visitor, at);
+
+-- What the team did: sign-ins, wrong passwords, resets, exports and deletions. Kept for 90 days.
+create table activity (
+    id serial primary key,
+    at timestamptz not null default now(),
+    who text not null,                            -- username, kept as text so the line outlives the account
+    what text not null,
+    device text not null
+);
