@@ -42,14 +42,43 @@
 .notice.is-bad { background: var(--bad); }
 
 .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.figures button { padding: 18px 20px; font: 400 .9375rem/1.4 var(--body); color: var(--quiet); text-align: left; background: none; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.figures > * { padding: 18px 20px; font: 400 .9375rem/1.4 var(--body); color: var(--quiet); text-align: left; background: none; border: 1px solid var(--line); border-radius: 10px; }
+.figures button { cursor: pointer; }
 .figures button:hover { border-color: var(--deep); }
 .figures strong { display: block; margin-top: 6px; font: 600 1.625rem/1.2 var(--display); letter-spacing: -.035em; color: var(--deep); }
+.figures small { display: block; margin-top: 4px; font-size: .8438rem; }
 .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 8px 16px; background: #fff6d6; border-radius: 8px; }
 
 .tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .desk .chips button { padding: 6px 14px; font-size: .9375rem; }
 .desk .search input { width: 220px; padding-block: 7px; font-size: .9375rem; }
+
+/* Graphs */
+.view.is-waiting > :not(.view-head, .chips) { opacity: .5; }
+.chart { padding: 30px 0 30px 52px; touch-action: pan-y; }
+.chart-plot { position: relative; display: flex; height: 220px; }
+.chart-line { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line); pointer-events: none; }
+.chart-line span { position: absolute; right: 100%; bottom: 0; margin-right: 10px; transform: translateY(50%); font-size: .8125rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--quiet); }
+.chart-slot { position: relative; flex: 1 1 0; min-width: 0; }
+.chart-bar { position: absolute; bottom: 0; left: 50%; width: calc(100% - 2px); max-width: 24px; transform: translateX(-50%); background: var(--green); border-radius: 4px 4px 0 0; }
+.chart-slot.is-picked { background: rgb(20 83 45 / .07); }
+.chart-slot.is-picked .chart-bar { background: var(--deep); }
+.chart-label { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); font-size: .8125rem; line-height: 1.2; white-space: nowrap; color: var(--quiet); }
+.chart-tip { position: absolute; bottom: calc(100% - 22px); display: grid; grid-template-columns: auto auto; gap: 0 12px; padding: 6px 12px; font-size: .8438rem; line-height: 1.4; white-space: nowrap; color: var(--quiet); background: var(--white); border: 1px solid var(--line); border-radius: 8px; pointer-events: none; }
+.chart-tip strong { grid-column: 1 / -1; font-size: .9688rem; color: var(--deep); }
+.numbers { margin-top: 12px; }
+.numbers summary { width: max-content; font-weight: 500; color: var(--deep); cursor: pointer; }
+.numbers table { width: 100%; max-width: 520px; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.numbers th, .numbers td { padding: 6px 0; font-weight: 400; text-align: right; border-bottom: 1px solid var(--line); }
+.numbers th:first-child { text-align: left; }
+.numbers thead th { font-size: .875rem; color: var(--quiet); }
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 5vw, 64px); margin: 20px 0; }
+.bars { display: grid; gap: 16px; padding-top: 8px; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+.bars-name small { margin-left: 8px; font-size: .875rem; color: var(--quiet); }
+.bars-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bars-track { grid-column: 1 / -1; height: 10px; }
+.bars-fill { display: block; height: 100%; background: var(--green); border-radius: 0 4px 4px 0; }
 
 /* Lists */
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 170px 110px 120px; align-items: center; gap: 4px 20px; width: 100%; padding: 12px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); }
@@ -108,7 +137,12 @@ button.row:focus-visible { outline-offset: -2px; }
 
     .view { padding-top: 24px; }
     .figures { gap: 10px; }
-    .figures button { padding: 14px; }
+    .figures > * { padding: 14px; }
+    .desk .chips button { padding-inline: 11px; }
+    .chart { padding-left: 44px; }
+    .chart-plot { height: 180px; }
+    .chart-label.is-extra { display: none; }
+    .halves { grid-template-columns: minmax(0, 1fr); }
     .figures strong { font-size: 1.375rem; }
     .row-names, .row-middle { display: none; }
     .row, .list-short .row { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0; }

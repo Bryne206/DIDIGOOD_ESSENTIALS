@@ -63,7 +63,7 @@ test('ordering needs an account, and nobody but the team can use the dashboard',
     const doors = [['GET', 'orders'], ['PATCH', 'orders?id=1001', { status: 'new' }], ['GET', 'messages'], ['PATCH', 'messages?id=1', { status: 'new' }], ['DELETE', 'messages?id=1'],
         ['GET', 'products?all=1'], ['POST', 'products', {}], ['PATCH', 'products?id=1', { price: 1 }], ['DELETE', 'products?id=1'], ['POST', 'image', {}],
         ['GET', 'promos?all=1'], ['POST', 'promos', {}], ['PATCH', 'promos?id=1', {}], ['DELETE', 'promos?id=1'],
-        ['GET', 'people'], ['POST', 'people', {}], ['PATCH', 'people?id=1', { reset: true }]];
+        ['GET', 'analytics'], ['GET', 'people'], ['POST', 'people', {}], ['PATCH', 'people?id=1', { reset: true }]];
     for (const [method, path, body] of doors) {
         assert.equal((await stranger(method, path, body)).status, 401, `${method} ${path} signed out`);
         assert.equal((await kofi(method, path, body)).status, 403, `${method} ${path} as a customer`);
@@ -132,6 +132,7 @@ test('staff can run the shop but not manage people, and disabling them is instan
     await ama('POST', 'session', { login: 'ama', password, team: true });
     await ama('PATCH', 'account', { current: password, password: 'ama-password' });
     assert.equal((await ama('GET', 'orders')).status, 200);
+    assert.equal((await ama('GET', 'analytics')).status, 200);
     assert.equal((await ama('GET', 'people')).status, 403);
     const people = (await admin('GET', 'people')).data;
     assert.ok(!JSON.stringify(people).includes('password'));
@@ -161,6 +162,38 @@ test('messages arrive, bots are ignored, and photos are checked', async () => {
     assert.deepEqual(Buffer.from(await res.arrayBuffer()), photo);
     assert.equal((await admin('POST', 'products', { name: 'Mop & Bucket', category: 'tools', price: 9000, image: data.image })).status, 200);
     assert.equal((await admin('PATCH', 'products?id=1', { image: 'https://elsewhere.example/x.png' })).status, 400);
+});
+
+test('analytics add up sales, leave out cancelled orders and compare with the time before', async () => {
+    await query('delete from orders');
+    const brush = await idOf('dish-brush');
+    const place = async (ago, status, qty, product = brush, name = 'Dish Brush') => {
+        const [{ id }] = await query(
+            `insert into orders (request_id, customer_name, phone, address, status, total, created_at)
+             values (gen_random_uuid(), 'Kofi', '0241234567', 'Osu', $1, $2, now() - $3::interval) returning id`, [status, qty * 1000, ago]);
+        await query('insert into order_items (order_id, product_id, name, price, qty) values ($1, $2, $3, 1000, $4)', [id, product, name, qty]);
+    };
+    await place('0 days', 'new', 2);
+    await place('3 days', 'delivered', 3);
+    await place('3 days', 'delivered', 4, null, 'Old Mop');
+    await place('3 days', 'cancelled', 50);
+    await place('8 days', 'delivered', 1);
+    await place('400 days', 'delivered', 5);
+
+    const read = async range => (await admin('GET', `analytics?range=${range}`)).data;
+    const week = await read('week');
+    assert.deepEqual([week.sales, week.orders, week.sales_before, week.orders_before], [9000, 3, 1000, 1]);
+    assert.deepEqual(week.steps.map(s => s.sales), [0, 0, 0, 7000, 0, 0, 2000]);
+    assert.equal(week.steps.at(-1).start, new Date().toISOString().slice(0, 10));
+    assert.deepEqual(week.products, [{ name: 'Dish Brush', qty: 5, sales: 5000 }, { name: 'Old Mop', qty: 4, sales: 4000 }]);
+    assert.deepEqual(week.statuses, { new: 1, delivered: 2, cancelled: 1 });
+    for (const [range, steps] of [['month', 30], ['quarter', 13], ['year', 12]]) {
+        const result = await read(range);
+        assert.equal(result.steps.length, steps, range);
+        assert.equal(result.sales, 10000, range);
+    }
+    assert.equal((await read('year')).sales_before, 5000);
+    assert.equal((await admin('GET', 'analytics?range=toString')).status, 400);
 });
 
 test('guessing passwords is slowed down', async () => {
