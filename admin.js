@@ -50,11 +50,33 @@ function askToSignIn() {
                 field('Password', { name: 'password', type: 'password', autocomplete: 'current-password', required: true }),
             ],
             async submit(values) {
-                const { user } = await api('session', { method: 'POST', body: { ...values, team: true } });
-                enter(user, values.password);
+                const res = await api('session', { method: 'POST', body: { ...values, team: true } });
+                if (res.twofa) return askForCode(values);
+                enter(res.user, values.password);
             },
         }),
         el('p', { class: 'aside' }, 'Forgot your password? Ask the admin to reset it.'),
+        backToWebsite(),
+    ]);
+}
+
+/** Second step: the code from the authenticator app, or a recovery code if the phone is lost. */
+function askForCode(credentials) {
+    gate([
+        el('h1', {}, 'Two-step sign in'),
+        form({
+            action: 'Sign in',
+            children: [
+                el('p', {}, 'Enter the 6-digit code from your authenticator app.'),
+                field('Code', { name: 'code', autocomplete: 'one-time-code', autocapitalize: 'none', autofocus: true, required: true }),
+            ],
+            async submit(values) {
+                const { user } = await api('session', { method: 'POST', body: { ...credentials, team: true, code: values.code.trim() } });
+                enter(user, credentials.password);
+            },
+        }),
+        el('details', { class: 'aside' }, el('summary', {}, 'Lost your phone?'),
+            el('p', {}, 'Type one of your recovery codes in the box above instead of a 6-digit code. Each one works once.')),
         backToWebsite(),
     ]);
 }
@@ -551,7 +573,11 @@ function showPerson(u) {
     details(u.name,
         el('p', { class: 'state' }, u.active ? tag('delivered', 'Active') : tag('cancelled', 'Disabled'), `Joined ${day(u.created_at)}`),
         el('p', {}, `Signs in as ${u.login}.`, u.must_change ? ' Still on a temporary password.' : ''),
+        u.role === 'staff' && u.twofa && el('p', { class: 'intro' }, 'Two-step sign-in is on for this account.'),
         u.role === 'customer' && el('div', { class: 'actions' }, contact(u.login, `Hello ${u.name}, this is Didi Good Essentials.`)),
+        u.role === 'staff' && u.twofa && el('div', { class: 'actions' },
+            button('Turn off their two-step', () => confirmFirst(`Turn off two-step for ${u.name}?`, 'Use this only if they’ve lost their phone and recovery codes. They’ll sign in with just their password until they turn it on again.', 'Turn it off',
+                () => save(`people?id=${u.id}`, { method: 'PATCH', body: { twofa: false } }, `Two-step is off for ${u.name}.`)))),
         el('div', { class: 'actions actions-end' },
             button('Reset password', () => confirmFirst(`Reset ${u.name}’s password?`, 'Their current password stops working and they’re signed out everywhere. You get a temporary one to give them.', 'Reset password', async () => {
                 try {
@@ -605,6 +631,7 @@ function drawSecurity() {
         heading('Security', button('Sign out other devices', signOutOthers)),
         el('p', { class: 'intro' }, `You sign in as ${me.login}, and stay signed in while this page is open. Changing your password signs you out on every other device.`),
         el('div', { class: 'narrow' }, el('h2', {}, 'Change password'), passwordForm({ least: 10, done: user => { remember(user); say('Your password is changed.'); refresh(); } })),
+        twoStepSection(),
         me.role === 'admin' && el('section', { class: 'log' },
             el('h2', {}, 'Recent activity'),
             el('p', { class: 'intro' }, 'Sign-ins and sensitive changes by you and your staff. If you see one you don’t recognise, change your password.'),
@@ -614,6 +641,98 @@ function drawSecurity() {
                     el('time', { class: 'row-state', datetime: a.at }, when(a.at)))))
                 : nothing('Nothing yet. The next sign-in appears here.')),
     ].filter(Boolean);
+}
+
+/* Two-step sign-in. The state is fetched when the Security page opens, then the box is filled in. */
+
+function twoStepSection() {
+    const box = el('div', { class: 'narrow' }, el('h2', {}, 'Two-step sign-in'), el('p', { class: 'intro' }, 'Loading…'));
+    (async () => {
+        try {
+            const state = await api('twofa');
+            box.replaceChildren(el('h2', {}, 'Two-step sign-in'), ...(state.on ? twoStepOn(state) : twoStepOff()));
+        } catch (err) {
+            box.replaceChildren(el('h2', {}, 'Two-step sign-in'), el('p', { class: 'form-error' }, err.message));
+        }
+    })();
+    return box;
+}
+
+function twoStepOff() {
+    return [
+        el('p', { class: 'intro' }, 'Add a second step to your sign-in: a code from an authenticator app on your phone, so a stolen password alone can’t get in.'),
+        button('Turn on authenticator app', startSetup, 'btn'),
+    ];
+}
+
+function twoStepOn(state) {
+    const low = state.recoveryLeft <= 2;
+    return [
+        el('p', {}, tag('delivered', 'On'), ' You enter a code from your authenticator app each time you sign in.'),
+        el('p', { class: low ? 'form-error' : 'intro' }, `${state.recoveryLeft} recovery ${state.recoveryLeft === 1 ? 'code' : 'codes'} left.${low ? ' Make new ones soon.' : ''}`),
+        el('div', { class: 'actions' },
+            button('Show new recovery codes', () => askThenCode('Make new recovery codes', 'This replaces any codes you had. Save the new ones.', 'recovery')),
+            button('Turn off two-step', () => askThenCode('Turn off two-step sign-in', 'You’ll sign in with only your password again.', 'disable'))),
+    ];
+}
+
+function startSetup() {
+    details('Turn on authenticator app',
+        el('p', {}, 'Scan this with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password…), then enter the 6-digit code it shows.'),
+        el('div', { class: 'setup-qr' }, el('p', { class: 'intro' }, 'Loading…')),
+    );
+    const area = $('.setup-qr', dialog);
+    (async () => {
+        try {
+            const { secret, qr } = await api('twofa', { method: 'POST', body: { action: 'setup' } });
+            area.replaceChildren(
+                el('img', { class: 'qr', src: qr, alt: '', width: 232, height: 232 }),
+                el('p', { class: 'aside' }, 'Can’t scan? Type this key into the app instead:'),
+                el('p', { class: 'secret' }, el('strong', {}, secret.replace(/(.{4})/g, '$1 ').trim())),
+                form({
+                    action: 'Turn it on',
+                    children: [
+                        field('6-digit code from the app', { name: 'code', autocomplete: 'one-time-code', autocapitalize: 'none', required: true }),
+                        field('Your password', { name: 'password', type: 'password', autocomplete: 'current-password', required: true }),
+                    ],
+                    async submit(values) {
+                        const { codes } = await api('twofa', { method: 'POST', body: { action: 'enable', secret, code: values.code.trim(), password: values.password } });
+                        showRecoveryCodes(codes, 'Two-step sign-in is on. Save these recovery codes somewhere safe.');
+                        refresh();
+                    },
+                }));
+        } catch (err) { area.replaceChildren(el('p', { class: 'form-error' }, err.message)); }
+    })();
+}
+
+/** Asks for the password before a two-step change, and a current code when making new recovery codes. */
+function askThenCode(title, intro, action) {
+    const needsCode = action === 'recovery';
+    details(title, form({
+        action: title,
+        children: [
+            el('p', {}, intro),
+            needsCode && field('6-digit code from the app', { name: 'code', autocomplete: 'one-time-code', autocapitalize: 'none', required: true }),
+            field('Your password', { name: 'password', type: 'password', autocomplete: 'current-password', required: true }),
+        ],
+        async submit(values) {
+            const body = { action, password: values.password, ...(needsCode && { code: values.code.trim() }) };
+            const res = await api('twofa', { method: 'POST', body });
+            if (res.codes) showRecoveryCodes(res.codes, 'Here are your new recovery codes. The old ones no longer work.');
+            else { dialog.close(); say('Two-step sign-in is off.'); }
+            refresh();
+        },
+    }));
+}
+
+function showRecoveryCodes(codes, intro) {
+    dialog.close();
+    ask.replaceChildren(el('h2', {}, 'Recovery codes'),
+        el('p', {}, intro),
+        el('p', { class: 'intro' }, 'Each code works once, if you ever can’t use your phone. They’re shown only now.'),
+        el('ul', { class: 'codes' }, codes.map(code => el('li', {}, code))),
+        button('Done', () => ask.close(), ''));
+    openDialog(ask);
 }
 
 /* Start. Leaving the dashboard, however briefly, means signing in again. Only a refresh carries on:

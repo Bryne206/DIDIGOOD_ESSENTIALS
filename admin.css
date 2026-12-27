@@ -123,6 +123,10 @@ button.row:focus-visible { outline-offset: -2px; }
 .secret strong { font: 600 1.5rem/1.3 ui-monospace, Consolas, monospace; user-select: all; }
 .narrow { max-width: 400px; }
 .narrow h2 { margin-bottom: 14px; }
+.setup-qr { display: grid; gap: 12px; justify-items: start; }
+.qr { width: 232px; height: 232px; border-radius: 8px; background: #fff; }
+.codes { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; padding: 16px; background: var(--pale); border-radius: 8px; }
+.codes li { font: 600 1.0625rem/1.3 ui-monospace, Consolas, monospace; user-select: all; }
 .log { margin-top: 48px; }
 .log .intro { margin: 6px 0 10px; }
 .log .row { grid-template-columns: minmax(0, 1fr) auto; }

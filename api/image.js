@@ -2,10 +2,18 @@ import { Problem, query, readBody, requireTeam, route } from '../lib/server.js';
 
 const MAX_BYTES = 1_500_000;
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** The whole file must be a real image, start to end, so nothing extra can be smuggled after it. */
 function imageType(bytes) {
-    if (bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
-    if (bytes.toString('latin1', 1, 4) === 'PNG') return 'image/png';
-    if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'image/jpeg';
+    if (bytes.length < 16) return null;
+    // WebP: a RIFF container whose stated length matches the file, tagged WEBP.
+    if (bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP'
+        && bytes.readUInt32LE(4) === bytes.length - 8) return 'image/webp';
+    // PNG: the full 8-byte signature, and the file ends with the IEND chunk.
+    if (bytes.subarray(0, 8).equals(PNG_SIGNATURE) && bytes.toString('latin1', bytes.length - 8, bytes.length - 4) === 'IEND') return 'image/png';
+    // JPEG: starts with the SOI marker and ends with the EOI marker.
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9) return 'image/jpeg';
     return null;
 }
 
