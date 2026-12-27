@@ -5,7 +5,8 @@ export default route({
     async GET(req) {
         await requireUser(req, 'admin');
         return query(
-            `select u.id, u.role, u.login, u.name, u.active, u.must_change, u.created_at, count(o.id)::int as orders
+            `select u.id, u.role, u.login, u.name, u.active, u.must_change, u.created_at,
+                    u.totp_secret is not null as twofa, count(o.id)::int as orders
              from users u left join orders o on o.user_id = u.id and o.status <> 'cancelled'
              where u.role in ('staff', 'customer') group by u.id order by u.id desc limit 1000`);
     },
@@ -37,6 +38,11 @@ export default route({
             await query('delete from sessions where user_id = $1', [key]);
             await record(req, admin.login, `Reset the password of ${user.login}`);
             return { password };
+        }
+        if (body.twofa === false) {
+            await query(`update users set totp_secret = null, recovery_codes = '{}' where id = $1`, [key]);
+            await record(req, admin.login, `Turned off two-step sign-in for ${user.login}`);
+            return;
         }
         if (typeof body.active !== 'boolean') throw new Problem(400, 'Nothing to change.');
         await query('update users set active = $2 where id = $1', [key, body.active]);

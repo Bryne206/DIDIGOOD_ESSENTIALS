@@ -55,6 +55,41 @@ test('a temporary password must be replaced before the dashboard opens', async (
     assert.equal((await admin('GET', 'orders')).status, 200);
 });
 
+test('two-step sign-in needs the code at sign-in, and a recovery code works once', async () => {
+    const PASSWORD = 'my-own-password';
+    // A code the authenticator app would show now, worked out the RFC 6238 way.
+    const codeFor = secret => {
+        const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        let bits = ''; for (const ch of secret) bits += A.indexOf(ch).toString(2).padStart(5, '0');
+        const bytes = []; for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+        const buf = Buffer.alloc(8); buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
+        const h = crypto.createHmac('sha1', Buffer.from(bytes)).update(buf).digest(); const o = h[h.length - 1] & 0xf;
+        return ((((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).toString().padStart(6, '0');
+    };
+
+    assert.equal((await admin('GET', 'twofa')).data.on, false);
+    const { secret } = (await admin('POST', 'twofa', { action: 'setup' })).data;
+    assert.equal((await admin('POST', 'twofa', { action: 'enable', secret, code: '000000', password: PASSWORD })).status, 400);
+    assert.equal((await admin('POST', 'twofa', { action: 'enable', secret, code: codeFor(secret), password: 'wrong' })).status, 403);
+    const enabled = await admin('POST', 'twofa', { action: 'enable', secret, code: codeFor(secret), password: PASSWORD });
+    assert.equal(enabled.data.codes.length, 10);
+    const recovery = enabled.data.codes[0];
+    assert.equal((await admin('GET', 'twofa')).data.on, true);
+
+    const prompt = await visitor()('POST', 'session', { login: 'felix', password: PASSWORD, team: true });
+    assert.equal(prompt.data.twofa, true);
+    assert.equal(prompt.data.user, undefined, 'no session until the code is given');
+    assert.equal((await visitor()('POST', 'session', { login: 'felix', password: PASSWORD, team: true, code: '000000' })).status, 401);
+    const ok = await visitor()('POST', 'session', { login: 'felix', password: PASSWORD, team: true, code: codeFor(secret) });
+    assert.equal(ok.data.user.twofa, true);
+
+    assert.equal((await visitor()('POST', 'session', { login: 'felix', password: PASSWORD, team: true, code: recovery })).status, 200);
+    assert.equal((await visitor()('POST', 'session', { login: 'felix', password: PASSWORD, team: true, code: recovery })).status, 401, 'a recovery code works only once');
+
+    assert.equal((await admin('POST', 'twofa', { action: 'disable', password: PASSWORD })).status, 200);
+    assert.equal((await admin('GET', 'twofa')).data.on, false);
+});
+
 test('customers sign up, and one phone number has one account however it is written', async () => {
     assert.equal((await kofi('POST', 'account', { name: 'Kofi', phone: '+233 24 123 4567', password: 'kofi-password' })).status, 200);
     assert.equal((await stranger('POST', 'account', { name: 'Copy', phone: '024 123 4567', password: 'another-one' })).status, 409);

@@ -24,6 +24,8 @@ create table users (
     password text not null,                       -- salted scrypt hash
     must_change boolean not null default false,   -- signed in with a temporary password
     active boolean not null default true,
+    totp_secret text,                             -- two-step sign-in secret (team only). null: off
+    recovery_codes text[] not null default '{}',  -- sha256 of each one-time recovery code
     created_at timestamptz not null default now()
 );
 
