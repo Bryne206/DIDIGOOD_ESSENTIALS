@@ -28,7 +28,11 @@
 }
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: var(--nav-h); -webkit-text-size-adjust: 100%; }
+/* Everything still scrolls, the bars just don't show */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+/* On touch screens fingers scroll the page but never zoom it */
+html { scroll-behavior: smooth; scroll-padding-top: var(--nav-h); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; }
 body { font: 400 1.0625rem/1.6 var(--body); color: var(--text); background: var(--white); }
 img { display: block; max-width: 100%; height: auto; }
 ul { list-style: none; }
@@ -246,6 +250,7 @@ a { color: inherit; }
 /* Basket and product dialogs */
 dialog { border: 0; color: inherit; background: var(--white); }
 dialog::backdrop { background: rgb(16 45 27 / .5); }
+html:has(dialog[open]) { overflow: hidden; } /* the page stays put behind an open box */
 .drawer { position: fixed; inset: 0 0 0 auto; width: min(460px, 100vw); max-width: none; height: 100dvh; max-height: none; overflow-y: auto; }
 .drawer[open] { animation: wipe-left .45s var(--wipe); }
 @keyframes wipe-left { from { clip-path: polygon(115% 0, 115% 0, 115% 100%, 115% 100%); } to { clip-path: polygon(-15% 0, 115% 0, 115% 100%, 0 100%); } }

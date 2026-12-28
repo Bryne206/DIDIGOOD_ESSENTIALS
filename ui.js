@@ -4,6 +4,9 @@ export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// iPhones and iPads ignore the page's own no-zoom setting, so the pinch is turned down here. A Mac's trackpad can still zoom.
+if (navigator.maxTouchPoints > 0) document.addEventListener('gesturestart', e => e.preventDefault());
+
 /** el('p', { class: 'price' }, 'GH₵ 5'). Text is always inserted as text, never as HTML. */
 export function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
